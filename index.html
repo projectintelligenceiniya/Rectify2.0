@@ -337,6 +337,20 @@
   .hist-row b{font-weight:600}.hist-row span{color:var(--ink-3);font-size:11.5px;display:block}
   .gallery{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
   .gallery .ph{width:64px;height:46px;border-radius:6px;background:var(--line-2);display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:10px}
+  /* ---- Register upload ---- */
+  .updrop{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;cursor:pointer;background:var(--surface-2)}
+  .updrop.over{border-color:var(--brand);background:#eef6f7}
+  .updrop h3{font-size:15px}
+  .upfacts{margin-top:14px;display:grid;gap:8px}
+  .upfacts>div{display:flex;gap:9px;font-size:12px;color:var(--ink-2);align-items:flex-start}
+  .upstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .upstats .stat{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:12px;text-align:center}
+  .upstats .stat b{display:block;font-size:22px;font-weight:700;letter-spacing:-.5px}
+  .upstats .stat span{font-size:11px;color:var(--ink-3)}
+  .mini-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line-2);font-size:12.5px}
+  .mini-row:last-child{border-bottom:none}
+  button.link,.link{background:none;border:none;color:var(--brand);font-weight:600;cursor:pointer;font-size:inherit;padding:0;text-decoration:underline;font-family:inherit}
+  @media(max-width:1080px){.upstats{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body data-role="lta">
@@ -421,6 +435,7 @@
 <div class="overlay" id="overlay"><div class="review" id="review"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 /* ---------------- Synthetic data (EWL Rail Depot) ----------------
    Model: ONE TCCC package per contract. The contract number is the unique key. */
@@ -874,6 +889,7 @@ function renderDefects(){
       <div class="seg" id="defView"><button class="${f.view==='table'?'on':''}" data-dv="table">Table</button><button class="${f.view==='board'?'on':''}" data-dv="board">Board</button></div>
       <button class="btn" id="defColsBtn" ${f.view==='board'?'style="display:none"':''}>Columns</button>
       <button class="btn" id="defExportBtn">Export</button>
+      <button class="btn primary" id="defUploadBtn">⬆ Upload register</button>
     </div>
     <div class="dfbar"><div class="fb-filters">${barFacets.map(facetSelHTML).join('')}
       <label class="fb-item ${f.due?'on':''}"><span>Target date</span><select id="defDue"><option value="">Any target date</option>${Object.keys(DUE_OPTIONS).map(k=>`<option value="${k}" ${f.due===k?'selected':''}>${DUE_OPTIONS[k]}</option>`).join('')}</select></label>
@@ -890,6 +906,7 @@ function renderDefects(){
   $("#defFiltersBtn").onclick=defFilterSheet;$("#defMore").onclick=defFilterSheet;
   $("#defView").onclick=e=>{const b=e.target.closest('button[data-dv]');if(b){f.view=b.dataset.dv;reDraw();}};
   $("#defColsBtn").onclick=defColumnsSheet;$("#defExportBtn").onclick=defExportMenu;
+  $("#defUploadBtn").onclick=()=>openUploadModal(f._disc==='em'?'em':'civil');
   const rst=$("#defReset");if(rst)rst.onclick=()=>{defResetFilters();reDraw();};
   $("#defStageTabs").onclick=e=>{const b=e.target.closest('button[data-st]');if(b){f.stage=b.dataset.st==='all'?[]:[b.dataset.st];reDraw();}};
   const cr=$("#defChipsRow");if(cr)cr.onclick=e=>{const c=e.target.closest('[data-k]');if(!c)return;if(c.dataset.k==='__all')defResetFilters();else defClearChip(c.dataset.k,c.dataset.v);reDraw();};
@@ -1222,6 +1239,97 @@ async function loadDefectsFromSupabase(){
   defLoaded=true; defLoading=false;
   const active=$(".view.active");
   if(active&&active.dataset.view==='defects')renderDefects();
+}
+
+/* ---------------- Defect register upload (LTA Civil / LTA E&M) — ported from original Rectify ---------------- */
+const REG_FIELDS=[
+  {id:'sn',label:'S/N',req:true,pats:[/^s\/?n\b/,/^serial/,/^no\.?$/,/^item\s*no/]},
+  {id:'officer',label:'Inspection Officer',pats:[/inspection officer/,/comment by/]},
+  {id:'inspDates',label:'Dates of Inspection',pats:[/dates? of inspection/]},
+  {id:'location',label:'Location',pats:[/^location/]},
+  {id:'building',label:'Building',pats:[/^building/]},
+  {id:'level',label:'Level / Room',pats:[/^level/,/rm name/,/^room/]},
+  {id:'description',label:'Defect Description',req:true,pats:[/defect description/,/^description/]},
+  {id:'proposed',label:'Proposed Rectification',pats:[/proposed rectification/,/^proposed/]},
+  {id:'classification',label:'Defect Classification',pats:[/classification/]},
+  {id:'action',label:'Action / Remarks',pats:[/^remarks?$/,/^action$/]},
+  {id:'followUp',label:'Timeline to Follow-up',pats:[/timeline/,/follow-?\s?up/]},
+  {id:'contact',label:'Contact Person',pats:[/contact person/,/^contact/]},
+  {id:'remark',label:'Remark',pats:[/^remark$/]}
+];
+const REG_TEMPLATE_HEADERS=['S/N','Status','Inspection Officer / Comment by (Dept & Name)','Dates of Inspection(s)','Dates of Rectification(s) by LTA',"Defect's Date Closed",'Location','Building No','Level / Rm Name / Rm No.','Defect Description','Proposed Rectification / Improvements','Defect Classification','Defect Photos with dates (Before by STEL)','Action','Timeline to Follow-up (by LTA)','Contact Person (STEL)','Action Party (LTA)','Defect Rectification (by LTA)','Sign-Off by STEL','Remark'];
+const regNorm=s=>String(s==null?'':s).toLowerCase().replace(/\s+/g,' ').trim();
+function regDetectHeader(rows){let best=-1,bs=0;for(let i=0;i<Math.min(rows.length,25);i++){const cells=(rows[i]||[]).map(regNorm);let sc=0;REG_FIELDS.forEach(f=>{if(cells.some(c=>c&&f.pats.some(p=>p.test(c))))sc++;});if(sc>bs){bs=sc;best=i;}}return {row:best,score:bs};}
+function regMatchColumns(h){const map={};REG_FIELDS.forEach(f=>{for(let i=0;i<h.length;i++){const c=regNorm(h[i]);if(c&&f.pats.some(p=>p.test(c))){map[f.id]=i;break;}}});return map;}
+function regNormClass(raw){const k=regNorm(raw);if(!k)return 'Unclassified';if(k.includes('safety'))return 'Safety Related';if(k.includes('major'))return 'Major';if(k.includes('minor'))return 'Minor';if(k.includes('improve'))return 'Improvement';return 'Unclassified';}
+function regFingerprint(x){return [x.location,x.building,x.level,x.description].map(regNorm).join('|');}
+function regParse(buf){
+  const wb=XLSX.read(buf,{type:'array'});
+  let best={sheet:wb.SheetNames[0],rows:[],hdr:-1,score:-1};
+  wb.SheetNames.forEach(name=>{const ws=wb.Sheets[name];if(!ws)return;const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});const d=regDetectHeader(rows);if(d.score>best.score)best={sheet:name,rows,hdr:d.row,score:d.score};});
+  if(best.hdr<0)return {error:'Could not find a header row that looks like a defect register. Check the file or use the template.'};
+  const headers=best.rows[best.hdr]||[];const map=regMatchColumns(headers);
+  if(map.description==null&&map.sn==null)return {error:'Could not match the required columns (S/N and Defect Description). Use the template headers.'};
+  const get=(row,id)=>map[id]!=null?String(row[map[id]]==null?'':row[map[id]]).trim():'';
+  const records=[];
+  for(let i=best.hdr+1;i<best.rows.length;i++){const row=best.rows[i]||[];const description=get(row,'description');const sn=get(row,'sn');if(!description&&!sn)continue;records.push({sn,description,location:get(row,'location'),building:get(row,'building'),level:get(row,'level'),classificationRaw:get(row,'classification'),proposed:get(row,'proposed'),officer:get(row,'officer'),remark:get(row,'remark')||get(row,'action')});}
+  return {sheet:best.sheet,headerRow:best.hdr,headers,map,records};
+}
+function regNextRef(discipline){return DEFECTS.filter(d=>d.discipline===discipline).reduce((m,d)=>Math.max(m,d.ref),0)+1;}
+function regToDefects(records,discipline){
+  const existing=new Set(DEFECTS.filter(d=>d.discipline===discipline).map(regFingerprint));
+  const prefix=discipline==='civil'?'C':'E';const label=discipline==='civil'?'Civil':'E&M';
+  let ref=regNextRef(discipline);const fresh=[];let dup=0;const today=_dIso(new Date());
+  records.forEach((r,i)=>{if(existing.has(regFingerprint(r))){dup++;return;}const rn=ref++;fresh.push({id:'UP'+Date.now()+'_'+i,ref:rn,refLabel:prefix+rn,discipline,disciplineLabel:label,sn:r.sn||'',stage:'new',classification:regNormClass(r.classificationRaw),location:r.location||'',building:r.building||'',level:r.level||'',description:r.description||'',contractorName:'',dueDate:'',overdue:false,daysOverdue:0,ageDays:0,nRegister:0,nFix:0,officer:r.officer||'',inspDate:today,proposed:r.proposed||'',fixNote:'',remark:r.remark||'',rework:false,owner:'lta',open:true,closedOn:''});});
+  return {fresh,dup};
+}
+function regDbRow(d){return {id:d.id,ref:d.ref,ref_label:d.refLabel,discipline:d.discipline,discipline_label:d.disciplineLabel,sn:d.sn,stage:d.stage,classification:d.classification,location:d.location,building:d.building,level:d.level,description:d.description,contractor_name:d.contractorName,due_date:null,age_days:0,n_register:0,n_fix:0,officer:d.officer,insp_date:d.inspDate||null,proposed:d.proposed,fix_note:'',remark:d.remark,rework:false,closed_on:null};}
+function regDownloadTemplate(){try{const ws=XLSX.utils.aoa_to_sheet([REG_TEMPLATE_HEADERS]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Defects');XLSX.writeFile(wb,'Defect_Register_Template.xlsx');}catch(e){alert('Could not generate template: '+e.message);}}
+function openUploadModal(discipline){
+  if(typeof XLSX==='undefined'){alert('The spreadsheet library is still loading — try again in a moment. (On the artifact preview, uploads work only on the hosted site.)');return;}
+  let disc=discipline||'civil';let parsed=null;
+  const m=defModal({title:'Upload defect register',width:760,body:'<div id="upBody"></div>',footer:'<div id="upFoot" style="display:flex;gap:9px;width:100%;justify-content:flex-end"></div>'});
+  const body=$("#upBody",m.el),foot=$("#upFoot",m.el);
+  const discTabs=()=>`<div class="seg" id="upDisc" style="margin-bottom:14px"><button class="${disc==='civil'?'on':''}" data-d="civil">LTA Civil</button><button class="${disc==='em'?'on':''}" data-d="em">LTA E&amp;M</button></div>`;
+  function pick(err){parsed=null;
+    body.innerHTML=discTabs()+`<div class="updrop" id="updrop"><div style="font-size:26px">⬆</div><h3 style="margin:8px 0 2px">Drop your ${disc==='civil'?'Civil':'E&M'} defect register here</h3><p class="muted" style="margin:0">or <u>browse</u> to choose a file</p><p class="muted" style="font-size:11.5px;margin:6px 0 0">.xlsx, .xlsm or .csv</p><input type="file" id="upfile" accept=".xlsx,.xlsm,.xls,.csv" hidden></div>${err?`<div class="flag" style="margin-top:12px">⚠ <span>${esc(err)}</span></div>`:''}<div class="upfacts"><div>🛡 <span><b>Your file is read in your browser.</b> The Excel file itself isn’t uploaded; only the defect rows are added.</span></div><div>↔ <span><b>Only new defects are added.</b> Rows already in the register (same location + description) are left unchanged.</span></div><div>📄 <span><b>New to this?</b> <button class="link" id="uptpl">Download the Excel template</button></span></div></div>`;
+    $("#upDisc",body).onclick=e=>{const b=e.target.closest('button[data-d]');if(b){disc=b.dataset.d;pick();}};
+    const drop=$("#updrop",body),input=$("#upfile",body);
+    drop.onclick=()=>input.click();
+    input.onchange=()=>input.files[0]&&readFile(input.files[0]);
+    ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+    ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+    drop.addEventListener('drop',e=>{if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0]);});
+    $("#uptpl",body).onclick=regDownloadTemplate;
+    foot.innerHTML='<button class="btn" data-close>Cancel</button>';
+  }
+  async function readFile(file){
+    body.innerHTML=discTabs()+`<div style="text-align:center;padding:30px"><div style="font-size:22px">⏳</div><p class="muted">Reading ${esc(file.name)}…</p></div>`;
+    try{const buf=await file.arrayBuffer();const res=regParse(buf);if(res.error){pick(res.error);return;}parsed={file,res,built:regToDefects(res.records,disc)};review();}
+    catch(e){pick('That file could not be read: '+(e.message||e));}
+  }
+  function review(){
+    const {file,res,built}=parsed;const matched=Object.keys(res.map).length;
+    body.innerHTML=discTabs()+
+      `<div class="upstats"><div class="stat"><b style="color:var(--ok)">${built.fresh.length}</b><span>New defects</span></div><div class="stat"><b>${built.dup}</b><span>Already in register</span></div><div class="stat"><b>${res.records.length}</b><span>Rows read</span></div><div class="stat"><b>${matched}/${REG_FIELDS.length}</b><span>Columns matched</span></div></div>`+
+      `<div class="two" style="margin-top:14px"><div class="card"><div class="ch"><h3>Source</h3></div><div class="cb"><div class="mini-row"><span class="muted">File</span><b>${esc(file.name)}</b></div><div class="mini-row"><span class="muted">Sheet</span><b>${esc(res.sheet)}</b></div><div class="mini-row"><span class="muted">Header row</span><b>${res.headerRow+1}</b></div><div class="mini-row"><span class="muted">Goes to</span><b>LTA ${disc==='civil'?'Civil':'E&M'}</b></div></div></div>`+
+      `<div class="card"><div class="ch"><h3>Columns matched</h3></div><div class="cb" style="max-height:170px;overflow:auto">${REG_FIELDS.map(f=>`<div class="mini-row"><span class="muted">${esc(f.label)}${f.req?' *':''}</span>${res.map[f.id]!=null?`<b style="color:var(--ok)">${esc(String(res.headers[res.map[f.id]]||'').slice(0,26))}</b>`:'<span class="chip c-muted"><span class="cd"></span>not matched</span>'}</div>`).join('')}</div></div></div>`+
+      (built.fresh.length?`<div class="card" style="margin-top:14px"><div class="ch"><h3>New defects preview</h3><span class="muted" style="font-size:12px">first ${Math.min(8,built.fresh.length)} of ${built.fresh.length}</span></div><div class="tbl-wrap"><table class="grid-table"><thead><tr><th>Ref</th><th>S/N</th><th>Description</th><th>Classification</th><th>Location</th></tr></thead><tbody>${built.fresh.slice(0,8).map(d=>`<tr><td><b class="sn">${esc(d.refLabel)}</b></td><td>${esc(d.sn)}</td><td>${esc(d.description)}</td><td>${esc(d.classification)}</td><td>${esc(d.location)}</td></tr>`).join('')}</tbody></table></div></div>`:`<div class="flag" style="margin-top:14px">ⓘ <span>Every row in this file is already in the register, so nothing new would be added.</span></div>`);
+    $("#upDisc",body).onclick=e=>{const b=e.target.closest('button[data-d]');if(b){disc=b.dataset.d;parsed.built=regToDefects(res.records,disc);review();}};
+    foot.innerHTML=`<button class="btn" id="upback">Choose another file</button><button class="btn primary" id="upgo" ${built.fresh.length?'':'disabled'}>${built.fresh.length?'Import '+built.fresh.length+' new defect'+(built.fresh.length>1?'s':'')+' to LTA '+(disc==='civil'?'Civil':'E&M'):'No new defects'}</button>`;
+    $("#upback",foot).onclick=()=>pick();
+    $("#upgo",foot).onclick=doImport;
+  }
+  async function doImport(){
+    const {built}=parsed;const go_=$("#upgo",foot);go_.disabled=true;go_.textContent='Importing…';
+    try{
+      if(sb){const {error}=await sb.from('defects').insert(built.fresh.map(regDbRow));if(error)throw error;defLoaded=false;defLoading=false;await loadDefectsFromSupabase();}
+      else{built.fresh.forEach(d=>DEFECTS.push(d));}
+      m.close();defState.stage=['new'];defState._disc=disc;defState.page=1;go('defects');
+      alert('Imported '+built.fresh.length+' new '+(disc==='civil'?'Civil':'E&M')+' defect(s)'+(sb?' — saved to the Supabase database.':' (in-memory only; connect the database to persist).'));
+    }catch(e){go_.disabled=false;go_.textContent='Import';alert('Could not import: '+(e.message||e));}
+  }
+  pick();
 }
 
 renderOverview();
