@@ -808,9 +808,12 @@ function renderDocuments(){
     <div class="card"><div class="tbl-wrap"><table class="tbl rows">
       <thead><tr><th>Ref</th><th>Document</th><th>Cat</th><th>System</th><th>Rev</th><th>Transmittal</th><th>Status</th><th>Next action</th></tr></thead>
       <tbody>${body||'<tr><td colspan="8"><div class="empty"><h3>No documents match</h3><p>Try clearing the filters.</p></div></td></tr>'}</tbody>
-    </table></div></div>`;
+    </table></div></div>
+    <div class="card" style="margin-top:16px"><div class="ch"><h3>Uploaded documents <span class="muted" style="font-weight:400;font-size:12px">· live object storage (S3-compatible)</span></h3><button class="btn sm primary" id="docUpload">Upload document</button></div><div id="docStoreList"><div class="cb"><span class="muted">Loading…</span></div></div></div>`;
   const db=$("#docDrive");if(db)db.onclick=openDriveImport;
   const fb=$("#docFormsg");if(fb)fb.onclick=openFormSG;
+  const ub=$("#docUpload");if(ub)ub.onclick=openDocUpload;
+  loadStoredDocs();
   $("#docSearch").addEventListener("input",e=>{docFilter.q=e.target.value;const p=e.target.selectionStart;renderDocuments();const el=$("#docSearch");el.focus();el.setSelectionRange(p,p)});
   $("#docStatus").addEventListener("change",e=>{docFilter.status=e.target.value;renderDocuments()});
   $("#docCat").addEventListener("change",e=>{docFilter.cat=e.target.value;renderDocuments()});
@@ -1412,6 +1415,47 @@ function openFormSG(){
     <p class="muted" style="font-size:13px;margin:0 0 12px">Internal LTA documents are submitted from your WOG laptop through a FormSG form — the WOG-approved channel — and flow into Rectify automatically.</p>
     ${configured?`<a class="btn primary" href="${esc(FORMSG_URL)}" target="_blank" rel="noopener">Open the FormSG form</a>`:`<div class="flag">⚙ <span><b>Not configured yet.</b> Create a Storage-mode FormSG form (contract number, category, file upload), point its webhook at the Rectify API's <code>/api/formsg/webhook</code>, and set the form URL here plus <code>FORMSG_SECRET_KEY</code> in the backend. Submissions are decrypted server-side and stored to object storage — see <code>ARCHITECTURE.md</code>.</span></div>`}
   `,footer:`<button class="btn" data-close>Close</button>`});
+}
+
+/* ---------------- Live document storage (Supabase Storage — S3-compatible) ---------------- */
+function fmtSize(n){n=+n||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';}
+async function loadStoredDocs(){
+  const box=$("#docStoreList");if(!box)return;
+  if(!sb){box.innerHTML='<div class="cb"><span class="muted">Connect the database to use live document storage (works on the hosted site).</span></div>';return;}
+  try{
+    const {data,error}=await sb.from('documents_meta').select('*').order('created_at',{ascending:false}).limit(50);
+    if(error)throw error;
+    if(!data||!data.length){box.innerHTML='<div class="cb"><span class="muted">No documents uploaded yet. Use “Upload document” to store a file in the bucket.</span></div>';return;}
+    box.innerHTML=`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Document</th><th>Contract</th><th>Category</th><th>Size</th><th>Source</th><th></th></tr></thead><tbody>${data.map(d=>`<tr><td><b>${esc(d.title||'')}</b></td><td><span class="ref">${esc(d.contract||'')}</span></td><td>${esc(d.category||'')}</td><td>${fmtSize(d.size_bytes)}</td><td>${esc(d.source||'')}</td><td><button class="btn sm" onclick="downloadStoredDoc('${esc(d.path).replace(/'/g,"\\'")}')">Download</button></td></tr>`).join('')}</tbody></table></div>`;
+  }catch(e){box.innerHTML='<div class="cb"><span class="muted">Could not load documents: '+esc(e.message||String(e))+'</span></div>';}
+}
+async function downloadStoredDoc(path){
+  if(!sb)return;
+  try{const {data,error}=await sb.storage.from('documents').createSignedUrl(path,300);if(error)throw error;window.open(data.signedUrl,'_blank','noopener');}
+  catch(e){alert('Could not get a download link: '+(e.message||e));}
+}
+function openDocUpload(){
+  if(!sb){alert('Live storage needs the database connection — it works on the hosted site, not the artifact preview.');return;}
+  const contractOpts=CONTRACTS.map(c=>`<option value="${c.contract}">${c.contract} — ${c.name}</option>`).join('');
+  const m=defModal({title:'Upload a document to live storage',width:520,body:`
+    <div class="dfield"><label>Contract</label><select id="duContract">${contractOpts}</select></div>
+    <div class="dfield"><label>Category</label><input id="duCat" placeholder="e.g. B4 O&M Manual"></div>
+    <div class="dfield"><label>File</label><input type="file" id="duFile"></div>
+    <p class="muted" style="font-size:12px;margin:0">Stored in a private, S3-compatible Supabase Storage bucket. In production the same code points at GovPaaS object storage — only the endpoint and keys change.</p>
+  `,footer:`<button class="btn" data-close>Cancel</button><button class="btn primary" id="duGo">Upload</button>`});
+  $("#duGo",m.el).onclick=async()=>{
+    const f=$("#duFile",m.el).files[0];if(!f){alert('Choose a file to upload.');return;}
+    const contract=$("#duContract",m.el).value, category=$("#duCat",m.el).value.trim();
+    const go=$("#duGo",m.el);go.disabled=true;go.textContent='Uploading…';
+    try{
+      const path=`${contract}/${Date.now()}-${f.name}`;
+      const up=await sb.storage.from('documents').upload(path,f,{upsert:false});
+      if(up.error)throw up.error;
+      const ins=await sb.from('documents_meta').insert({contract,category,title:f.name,path,size_bytes:f.size,source:'upload'});
+      if(ins.error)throw ins.error;
+      m.close();loadStoredDocs();
+    }catch(e){go.disabled=false;go.textContent='Upload';alert('Upload failed: '+(e.message||e));}
+  };
 }
 
 applyRoleVisibility();

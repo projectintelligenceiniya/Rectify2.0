@@ -1,0 +1,33 @@
+# Rectify 2.0 — portable container for GovPaaS (a standard container runtime,
+# separate from AIrBASE). Uses an official Node base rather than AIrBASE's
+# gdssingapore image. Non-root, honours the platform-injected $PORT.
+#
+# Build:  docker build -f Dockerfile.govpaas -t rectify2 .
+# Run:    docker run -p 8080:8080 -e PORT=8080 rectify2
+#
+# If GovPaaS mandates a specific base image or registry, swap the FROM line;
+# everything else stays the same.
+
+FROM node:22-alpine
+
+WORKDIR /app
+
+# App is a single static page served by a tiny dependency-free Node server.
+COPY package.json ./
+COPY server.js ./
+COPY index.html ./
+
+# Run as a non-root user.
+RUN addgroup -S app && adduser -S -G app -u 10001 app && chown -R app:app /app
+USER app
+
+# The app listens on $PORT (GovPaaS injects it; defaults to 3000). EXPOSE is
+# informational — many PaaS runtimes inject 8080.
+ENV NODE_ENV=production \
+    HOST=0.0.0.0
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["node", "server.js"]
