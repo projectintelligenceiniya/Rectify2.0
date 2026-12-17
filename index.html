@@ -379,7 +379,7 @@
       <button class="nav-item" data-view="acceptance"><span class="ico">✓</span>Acceptance</button>
       <button class="nav-item" data-view="reports"><span class="ico">▦</span>Reports</button>
       <div class="nav-group">Admin</div>
-      <button class="nav-item" data-view="access"><span class="ico">⚷</span>Access &amp; Accounts</button>
+      <button class="nav-item" id="navAccess" data-view="access"><span class="ico">⚷</span>Access &amp; Accounts</button>
       <button class="nav-item" data-view="integrations"><span class="ico">⇄</span>Integrations</button>
       <button class="nav-item" data-view="settings"><span class="ico">⚙</span>Settings</button>
     </nav>
@@ -398,6 +398,7 @@
         <button class="on" data-role="lta">LTA PM</button>
         <button data-role="contractor">Contractor</button>
         <button data-role="operator">Operator</button>
+        <button data-role="admin">Admin</button>
       </div>
       <div class="spacer"></div>
       <span class="pill-demo">PROTOTYPE · synthetic data</span>
@@ -636,7 +637,8 @@ const COMMENTS = {
 const ROLE_META = {
   lta:{name:"Iniya S.", role:"LTA Project Manager", av:"IS"},
   contractor:{name:"R. Menon", role:"Contractor — Site Lead", av:"RM"},
-  operator:{name:"T. Lim", role:"Operator — Handover Rep", av:"TL"}
+  operator:{name:"T. Lim", role:"Operator — Handover Rep", av:"TL"},
+  admin:{name:"System Admin", role:"Master Administrator", av:"AD"}
 };
 // Access accounts — created and scoped BY CONTRACT NUMBER
 let ACCOUNTS = [
@@ -1011,23 +1013,56 @@ function renderAcceptance(){
 }
 
 function accessChipType(a){if(/Full/.test(a))return 'info';if(/review/i.test(a))return 'warn';return 'muted';}
+/* Master-admin-only access control. LTA / Contractor / Operator cannot manage users. */
+function applyRoleVisibility(){
+  const isAdmin=role()==='admin';
+  const na=$("#navAccess"); if(na)na.style.display=isAdmin?'':'none';
+  const active=$(".view.active"); if(active&&active.dataset.view==='access'&&!isAdmin)go('overview');
+}
+function ensureAcctIds(){ACCOUNTS.forEach((a,i)=>{if(!a._id)a._id='AC'+i+'_'+Math.random().toString(36).slice(2,6);});}
+function acctSetStatus(id,st){const a=ACCOUNTS.find(x=>x._id===id);if(a)a.status=st;renderAccess();}
+function acctRemove(id){const i=ACCOUNTS.findIndex(x=>x._id===id);if(i>=0)ACCOUNTS.splice(i,1);renderAccess();}
+function acctStatusChip(s){return s==='Active'?chipFor('ok','Active'):s==='Suspended'?chipFor('bad','Suspended'):chipFor('warn','Pending');}
 function renderAccess(){
+  if(role()!=='admin'){
+    $("#view-access").innerHTML=`
+      <div class="page-head"><div><div class="crumb">Admin · Access control</div><h1>Access &amp; Accounts</h1></div></div>
+      <div class="card"><div class="empty"><div class="ei">🔒</div><h3>Restricted to the Master Administrator</h3>
+      <p>Only the Admin account can create user profiles and grant access. Your role (${esc(ROLE_META[role()].role)}) doesn't have user-management rights.</p>
+      <button class="btn sm" style="margin-top:14px" onclick="go('overview')">Back to Overview</button></div></div>`;
+    return;
+  }
+  ensureAcctIds();
   const contractOpts=CONTRACTS.map(c=>`<option value="${c.contract}">${c.contract} — ${c.name}</option>`).join("");
+  const pending=ACCOUNTS.filter(a=>a.status!=='Active'&&a.status!=='Suspended');
+  const pendingCard=pending.length?`
+    <div class="card" style="margin-bottom:16px;border-color:#f0dcb4"><div class="ch"><h3>Access requests awaiting approval</h3><span class="chip c-warn"><span class="cd"></span>${pending.length} pending</span></div>
+    <div>${pending.map(a=>`<div class="action-item pri-med">
+        <div class="amark"></div>
+        <div class="atext"><div class="at">${esc(a.name)} — ${esc(a.org)} · ${esc(a.role)}</div><div class="asub">Contract ${esc(a.contract)} · ${esc(a.access)}</div></div>
+        <div style="display:flex;gap:7px"><button class="btn sm primary" onclick="acctSetStatus('${a._id}','Active')">Allow access</button><button class="btn sm danger" onclick="acctRemove('${a._id}')">Deny</button></div>
+      </div>`).join('')}</div></div>`:'';
   const rows=ACCOUNTS.map(a=>`
     <tr>
-      <td><span class="ref">${a.contract}</span></td>
+      <td><span class="ref">${esc(a.contract)}</span></td>
       <td><b>${esc(a.name)}</b></td>
       <td>${esc(a.org)}</td>
       <td>${esc(a.role)}</td>
       <td>${chipFor(accessChipType(a.access),a.access)}</td>
-      <td>${a.status==='Active'?chipFor('ok','Active'):chipFor('muted','Invited')}</td>
+      <td>${acctStatusChip(a.status)}</td>
+      <td style="white-space:nowrap">${a.status==='Active'
+        ?`<button class="btn sm" onclick="acctSetStatus('${a._id}','Suspended')">Suspend</button>`
+        :a.status==='Suspended'
+        ?`<button class="btn sm primary" onclick="acctSetStatus('${a._id}','Active')">Reactivate</button>`
+        :`<button class="btn sm primary" onclick="acctSetStatus('${a._id}','Active')">Allow access</button>`}
+        <button class="btn sm danger" onclick="acctRemove('${a._id}')">Remove</button></td>
     </tr>`).join("");
   $("#view-access").innerHTML=`
-    <div class="page-head"><div><div class="crumb">Admin · Access control</div><h1>Access &amp; Accounts</h1>
-    <p>User accounts are created and scoped <b>by contract number</b>. A user only ever sees the contract(s) they are granted.</p></div>
+    <div class="page-head"><div><div class="crumb">Admin · Access control · Master Administrator only</div><h1>Access &amp; Accounts</h1>
+    <p>Create user profiles and grant access, scoped <b>by contract number</b>. Only the Admin account can do this — LTA, Contractor and Operator cannot.</p></div>
     <div style="display:flex;gap:9px"><span class="chip c-muted"><span class="cd"></span>${ACCOUNTS.length} accounts</span></div></div>
-
-    <div class="card" style="margin-bottom:16px"><div class="ch"><h3>Create user access account</h3></div>
+    ${pendingCard}
+    <div class="card" style="margin-bottom:16px"><div class="ch"><h3>Create user access profile</h3></div>
     <div class="cb">
       <div class="form-grid">
         <div class="fld"><label>Contract no.</label><select id="acContract">${contractOpts}</select></div>
@@ -1042,22 +1077,22 @@ function renderAccess(){
           <option>Assigned scope — review</option>
           <option>Read-only</option>
         </select></div>
-        <button class="btn primary" onclick="addAccount()">Create account</button>
+        <button class="btn primary" onclick="addAccount()">Create &amp; grant</button>
       </div>
-      <div class="flag" style="margin-top:12px">⚷ <span>Access is enforced on the backend for every request, keyed on <b>contract number</b> + organisation + document permissions — not just hidden in the UI. An account scoped to ${CONTRACTS[0].contract} cannot see ${CONTRACTS[1].contract}.</span></div>
+      <div class="flag" style="margin-top:12px">⚷ <span>Access is enforced on the backend for every request, keyed on <b>contract number</b> + organisation + document permissions — not just hidden in the UI. An account scoped to ${CONTRACTS[0].contract} cannot see ${CONTRACTS[1].contract}, and only the Admin role may reach this screen.</span></div>
     </div></div>
-
-    <div class="card"><div class="ch"><h3>Accounts</h3><span class="muted" style="font-size:12px">Grouped by contract</span></div>
+    <div class="card"><div class="ch"><h3>All accounts</h3><span class="muted" style="font-size:12px">${ACCOUNTS.length} total · ${ACCOUNTS.filter(a=>a.status==='Active').length} active</span></div>
     <div class="tbl-wrap"><table class="tbl">
-      <thead><tr><th style="width:110px">Contract</th><th>Name</th><th>Organisation</th><th>Role</th><th>Access</th><th style="width:90px">Status</th></tr></thead>
+      <thead><tr><th style="width:90px">Contract</th><th>Name</th><th>Organisation</th><th>Role</th><th>Access</th><th style="width:90px">Status</th><th style="width:180px">Admin actions</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div></div>`;
 }
 function addAccount(){
+  if(role()!=='admin'){alert('Only the Master Administrator can create accounts.');return;}
   const contract=$("#acContract").value, name=$("#acName").value.trim(),
         org=$("#acOrg").value, roleV=$("#acRole").value.trim()||"User", access=$("#acAccess").value;
   if(!name){alert("Enter a name for the account.");return;}
-  ACCOUNTS.push({contract,name,org,role:roleV,access,status:"Invited"});
+  ACCOUNTS.push({_id:'AC'+Date.now()+'_'+Math.random().toString(36).slice(2,6),contract,name,org,role:roleV,access,status:"Active"});
   renderAccess();
 }
 
@@ -1203,8 +1238,9 @@ $("#roleSeg").addEventListener("click",e=>{
   document.body.dataset.role=b.dataset.role;
   const m=ROLE_META[b.dataset.role];
   $("#uName").textContent=m.name;$("#uRole").textContent=m.role;$("#avatar").textContent=m.av;
-  const cur=$(".view.active").dataset.view;
   $("#navActions").textContent=(ACTIONS[b.dataset.role]||[]).length;
+  applyRoleVisibility();
+  const cur=$(".view.active").dataset.view;
   if(RENDER[cur])RENDER[cur]();
 });
 
@@ -1332,6 +1368,7 @@ function openUploadModal(discipline){
   pick();
 }
 
+applyRoleVisibility();
 renderOverview();
 </script>
 </body>
