@@ -958,15 +958,38 @@ function defAssignDialog(){const m=defModal({title:'Assign '+defSel.size+' defec
 
 /* ---- defect drawer with workflow actions ---- */
 const DEF_ACTIONS={
-  assign:{roles:['lta'],from:['new','assigned','info','submitted','returned','awaiting'],label:r=>r.contractorName?'Reassign or change date':'Assign to contractor',tone:'primary'},
-  requestInfo:{roles:['contractor'],from:['assigned'],label:()=>'Request more information',tone:''},
-  answerInfo:{roles:['lta'],from:['info'],label:()=>'Answer and return to contractor',tone:'primary'},
-  submitFix:{roles:['contractor'],from:['assigned'],label:()=>'Submit fix to LTA',tone:'primary'},
-  approveFix:{roles:['lta'],from:['submitted','returned'],label:r=>r.stage==='returned'?'Send to STEL again':'Approve and send to STEL',tone:'primary'},
-  rejectFix:{roles:['lta'],from:['submitted'],label:()=>'Reject fix',tone:'danger'},
-  accept:{roles:['stel'],from:['awaiting'],label:()=>'Accept and close',tone:'primary'},
-  returnToLta:{roles:['stel'],from:['awaiting'],label:()=>'Return to LTA',tone:'danger'}
+  assign:{roles:['lta'],from:['new','assigned','info','submitted','returned','awaiting'],to:'assigned',label:r=>r.contractorName?'Reassign or change date':'Assign to contractor',tone:'primary'},
+  requestInfo:{roles:['contractor'],from:['assigned'],to:'info',label:()=>'Request more information',tone:''},
+  answerInfo:{roles:['lta'],from:['info'],to:'assigned',label:()=>'Answer and return to contractor',tone:'primary'},
+  submitFix:{roles:['contractor'],from:['assigned'],to:'submitted',label:()=>'Submit fix to LTA',tone:'primary'},
+  approveFix:{roles:['lta'],from:['submitted','returned'],to:'awaiting',label:r=>r.stage==='returned'?'Send to STEL again':'Approve and send to STEL',tone:'primary'},
+  rejectFix:{roles:['lta'],from:['submitted'],to:'assigned',label:()=>'Reject fix',tone:'danger'},
+  accept:{roles:['stel'],from:['awaiting'],to:'closed',label:()=>'Accept and close',tone:'primary'},
+  returnToLta:{roles:['stel'],from:['awaiting'],to:'returned',label:()=>'Return to LTA',tone:'danger'}
 };
+function defApplyLocal(d,actionId,input){const a=DEF_ACTIONS[actionId];if(a&&a.to)d.stage=a.to;if(actionId==='assign'){d.contractorName=input.contractor||d.contractorName;d.dueDate=input.due||'';}if(actionId==='submitFix')d.fixNote=input.note||d.fixNote;if(actionId==='rejectFix')d.rework=true;if(actionId==='accept')d.closedOn=_dIso(new Date());d.owner=stageById[d.stage].owner;d.open=d.stage!=='closed';const today=_dIso(new Date());d.overdue=!!d.dueDate&&['assigned','info'].includes(d.stage)&&d.dueDate<today;d.daysOverdue=d.overdue?Math.round((new Date(today)-new Date(d.dueDate))/864e5):0;}
+async function defPerformAction(actionId,d,input){
+  const a=DEF_ACTIONS[actionId];if(!a)return;
+  if(sb){const patch={};if(a.to)patch.stage=a.to;if(actionId==='assign'){patch.contractor_name=input.contractor||d.contractorName;patch.due_date=input.due||null;}if(actionId==='submitFix')patch.fix_note=input.note||'';if(actionId==='rejectFix')patch.rework=true;if(actionId==='accept')patch.closed_on=_dIso(new Date());const {error}=await sb.from('defects').update(patch).eq('id',d.id);if(error)throw error;defLoaded=false;defLoading=false;await loadDefectsFromSupabase();}
+  else{const rec=DEFECTS.find(x=>x.id===d.id);if(rec)defApplyLocal(rec,actionId,input);}
+  if(actionId==='assign'&&input.email){try{if(sb)await sb.functions.invoke('notify-assignment',{body:{to:input.email,defect:{refLabel:d.refLabel,description:d.description,location:d.location,building:d.building,classification:d.classification,dueDate:input.due}}});}catch(e){console.warn('email invoke failed',e);}}
+}
+function defActionInput(actionId,d,onDone){
+  const a=DEF_ACTIONS[actionId];if(!a)return;
+  let extra='';
+  if(actionId==='assign'){extra=`<div class="dfield"><label>Contractor</label><select id="aiCon">${DEF_CONTRACTORS.map(c=>`<option ${c===d.contractorName?'selected':''}>${c}</option>`).join('')}</select></div><div class="dfield"><label>Target date</label><input type="date" id="aiDue" value="${d.dueDate||_dAdd(14)}"></div><div class="dfield"><label>Reminder email to contractor (optional)</label><input type="email" id="aiEmail" placeholder="name@contractor.com"></div>`;}
+  const noteReq=['requestInfo','answerInfo','submitFix','rejectFix','returnToLta'].includes(actionId);
+  extra+=`<div class="dfield"><label>Note${noteReq?'':' (optional)'}</label><textarea id="aiNote" rows="3" style="width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;font-family:inherit"></textarea></div>`;
+  const m=defModal({title:a.label(d),width:480,body:`<p class="muted" style="font-size:12px;margin:0 0 10px">${esc(d.refLabel)} · ${esc(d.description)}</p>${extra}`,footer:`<button class="btn" data-close>Cancel</button><button class="btn ${a.tone==='danger'?'danger':'primary'}" id="aiGo">${esc(a.label(d))}</button>`});
+  $("#aiGo",m.el).onclick=async()=>{
+    const input={note:(($("#aiNote",m.el)||{}).value||'').trim()};
+    if(actionId==='assign'){input.contractor=$("#aiCon",m.el).value;input.due=$("#aiDue",m.el).value;input.email=($("#aiEmail",m.el).value||'').trim();}
+    if(noteReq&&!input.note){alert('Please add a note.');return;}
+    const go=$("#aiGo",m.el);go.disabled=true;go.textContent='Saving…';
+    try{await defPerformAction(actionId,d,input);m.close();if(onDone)onDone();if(actionId==='assign'&&input.email)alert('Assigned. Reminder email queued to '+input.email+(sb?' (sends if RESEND_API_KEY is set).':'.'));}
+    catch(e){go.disabled=false;go.textContent=a.label(d);alert('Could not save: '+(e.message||e));}
+  };
+}
 const DEF_ACTION_ORDER=['submitFix','answerInfo','approveFix','accept','assign','requestInfo','rejectFix','returnToLta'];
 function defAvailable(r){const ro=roleOwner();return DEF_ACTION_ORDER.filter(id=>{const a=DEF_ACTIONS[id];return a.roles.includes(ro)&&a.from.includes(r.stage);});}
 function defHistory(r){const ev=[];ev.push(['Raised from the register',r.officer,r.inspDate]);if(r.contractorName)ev.push(['Assigned to '+r.contractorName+(r.dueDate?', target '+r.dueDate:''),'LTA',r.inspDate]);if(['submitted','awaiting','returned','closed'].includes(r.stage))ev.push(['Submitted a fix'+(r.fixNote?': '+r.fixNote:''),r.contractorName||'Contractor',r.dueDate||'']);if(r.stage==='returned')ev.push(['Returned to LTA'+(r.remark?': '+r.remark:''),'STEL','']);if(r.closedOn)ev.push(['Accepted and closed','STEL',r.closedOn]);return ev.reverse().map(e=>`<div class="hist-row"><i></i><div><b>${esc(e[0])}</b><span>${esc(e[1])}${e[2]?' · '+esc(e[2]):''}</span></div></div>`).join('');}
@@ -975,16 +998,16 @@ function defPanelHTML(r,idx,n){const s=stageById[r.stage];const cl=CLASSES.find(
   <div style="flex:1;overflow-y:auto;padding:18px 20px">
     <h2 style="margin:0 0 8px;font-size:17px">${esc(r.description)}</h2>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px"><span class="stagepill" style="background:${s.color}">${s.label}</span><span class="distag" style="background:${DISCIPLINES.find(d=>d.id===r.discipline).color}">${r.disciplineLabel}</span><span class="clstag" style="background:${cl.color}22;color:${cl.color}">${r.classification}</span>${r.overdue?`<span class="od">Overdue ${r.daysOverdue} d</span>`:''}${r.open&&r.rework?`<span class="od rw">Rework</span>`:''}</div>
-    <section class="act-card" style="--c:${s.color}"><div class="hint">${esc(s.hint)}</div><div class="wait">${waiting?`Waiting on <b>${esc(waiting)}</b>${r.dueDate&&r.open?' · target '+esc(r.dueDate):''}`:`Closed on ${esc(r.closedOn)}`}</div>${acts.length?`<div class="act-btns">${acts.map(a=>`<button class="btn sm ${DEF_ACTIONS[a].tone==='danger'?'danger':DEF_ACTIONS[a].tone==='primary'?'primary':''}" data-act data-label="${esc(DEF_ACTIONS[a].label(r))}">${esc(DEF_ACTIONS[a].label(r))}</button>`).join('')}</div>`:`<p class="muted" style="font-size:12px;margin:8px 0 0">${r.open?'Nothing for you to do on this defect right now.':'This defect is closed.'}</p>`}</section>
+    <section class="act-card" style="--c:${s.color}"><div class="hint">${esc(s.hint)}</div><div class="wait">${waiting?`Waiting on <b>${esc(waiting)}</b>${r.dueDate&&r.open?' · target '+esc(r.dueDate):''}`:`Closed on ${esc(r.closedOn)}`}</div>${acts.length?`<div class="act-btns">${acts.map(a=>`<button class="btn sm ${DEF_ACTIONS[a].tone==='danger'?'danger':DEF_ACTIONS[a].tone==='primary'?'primary':''}" data-action="${a}">${esc(DEF_ACTIONS[a].label(r))}</button>`).join('')}</div>`:`<p class="muted" style="font-size:12px;margin:8px 0 0">${r.open?'Nothing for you to do on this defect right now.':'This defect is closed.'}</p>`}</section>
     <ol class="d-track"><li class="done"><i></i>Raised</li><li class="${r.contractorName?'done':''}"><i></i>Assigned</li><li class="${fixed?'done':''}"><i></i>Fix submitted</li><li class="${approved?'done':''}"><i></i>LTA approved</li><li class="${r.closedOn?'done':''}"><i></i>Accepted</li></ol>
     <dl class="kvs">${kv('Location',r.location)}${kv('Building',r.building)}${kv('Level / Room',r.level)}${kv('Inspection officer',r.officer)}${kv('Dates of inspection',r.inspDate)}${kv('Contractor',r.contractorName||'Not assigned')}${kv('Target date',r.dueDate)}${kv('Age',r.ageDays+' days'+(r.open?' and counting':' to close'))}${kv('Remark',r.remark)}</dl>
     <dl class="kvs one">${kv('Proposed rectification',r.proposed)}${kv('Contractor’s latest fix note',r.fixNote)}</dl>
     <h3 style="font-size:13px;margin:14px 0 6px">Photos <span class="muted" style="font-weight:400">(${r.nRegister} register · ${r.nFix} fix)</span></h3><div class="gallery">${Array.from({length:r.nRegister}).map(()=>`<span class="ph">Register</span>`).join('')}${Array.from({length:r.nFix}).map(()=>`<span class="ph">Fix</span>`).join('')}${r.nRegister+r.nFix?'':'<span class="muted" style="font-size:12px">No photos</span>'}</div>
     <h3 style="font-size:13px;margin:16px 0 6px">History</h3><div>${defHistory(r)}</div>
-    <div style="margin-top:12px;border-top:1px solid var(--line-2);padding-top:12px"><textarea rows="2" placeholder="Add a comment for the team…" style="width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;font-family:inherit"></textarea><button class="btn sm" style="margin-top:8px" data-act data-label="Add comment">Add comment</button></div>
+    <div style="margin-top:12px;border-top:1px solid var(--line-2);padding-top:12px"><textarea rows="2" placeholder="Add a comment for the team…" style="width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;font-family:inherit"></textarea><button class="btn sm" style="margin-top:8px" data-action="comment">Add comment</button></div>
   </div>`;}
 function openDefect(id){const list=defCurrent();let idx=list.findIndex(r=>r.id===id);if(idx<0)idx=0;if(!list.length)return;const ov=document.createElement('div');ov.className='overlay open';document.body.appendChild(ov);const close=()=>ov.remove();
-  const draw=()=>{const r=list[idx];ov.innerHTML=`<div class="review">${defPanelHTML(r,idx,list.length)}</div>`;$("[data-dclose]",ov).onclick=close;const p=$("[data-dprev]",ov),nx=$("[data-dnext]",ov);if(p)p.onclick=()=>{idx=(idx-1+list.length)%list.length;draw();};if(nx)nx.onclick=()=>{idx=(idx+1)%list.length;draw();};ov.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>alert('Prototype — '+b.dataset.label+' records a history entry and queues the relevant email.'));};
+  const draw=()=>{const r=list[idx];ov.innerHTML=`<div class="review">${defPanelHTML(r,idx,list.length)}</div>`;$("[data-dclose]",ov).onclick=close;const p=$("[data-dprev]",ov),nx=$("[data-dnext]",ov);if(p)p.onclick=()=>{idx=(idx-1+list.length)%list.length;draw();};if(nx)nx.onclick=()=>{idx=(idx+1)%list.length;draw();};ov.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{const act=b.dataset.action;const cur=list[idx];if(act==='comment'){alert('Comment threads persist in a later update (needs the events table).');return;}defActionInput(act,cur,()=>{close();setTimeout(()=>openDefect(cur.id),60);});});};
   ov.addEventListener('click',e=>{if(e.target===ov)close();});draw();}
 
 function renderAcceptance(){
@@ -1299,17 +1322,20 @@ function regDetectHeader(rows){let best=-1,bs=0;for(let i=0;i<Math.min(rows.leng
 function regMatchColumns(h){const map={};REG_FIELDS.forEach(f=>{for(let i=0;i<h.length;i++){const c=regNorm(h[i]);if(c&&f.pats.some(p=>p.test(c))){map[f.id]=i;break;}}});return map;}
 function regNormClass(raw){const k=regNorm(raw);if(!k)return 'Unclassified';if(k.includes('safety'))return 'Safety Related';if(k.includes('major'))return 'Major';if(k.includes('minor'))return 'Minor';if(k.includes('improve'))return 'Improvement';return 'Unclassified';}
 function regFingerprint(x){return [x.location,x.building,x.level,x.description].map(regNorm).join('|');}
+function regExtract(rows,hdr,map){
+  const get=(row,id)=>map[id]!=null?String(row[map[id]]==null?'':row[map[id]]).trim():'';
+  const records=[];
+  for(let i=hdr+1;i<rows.length;i++){const row=rows[i]||[];const description=get(row,'description');const sn=get(row,'sn');if(!description&&!sn)continue;records.push({sn,description,location:get(row,'location'),building:get(row,'building'),level:get(row,'level'),classificationRaw:get(row,'classification'),proposed:get(row,'proposed'),officer:get(row,'officer'),remark:get(row,'remark')||get(row,'action')});}
+  return records;
+}
 function regParse(buf){
   const wb=XLSX.read(buf,{type:'array'});
   let best={sheet:wb.SheetNames[0],rows:[],hdr:-1,score:-1};
   wb.SheetNames.forEach(name=>{const ws=wb.Sheets[name];if(!ws)return;const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});const d=regDetectHeader(rows);if(d.score>best.score)best={sheet:name,rows,hdr:d.row,score:d.score};});
   if(best.hdr<0)return {error:'Could not find a header row that looks like a defect register. Check the file or use the template.'};
   const headers=best.rows[best.hdr]||[];const map=regMatchColumns(headers);
-  if(map.description==null&&map.sn==null)return {error:'Could not match the required columns (S/N and Defect Description). Use the template headers.'};
-  const get=(row,id)=>map[id]!=null?String(row[map[id]]==null?'':row[map[id]]).trim():'';
-  const records=[];
-  for(let i=best.hdr+1;i<best.rows.length;i++){const row=best.rows[i]||[];const description=get(row,'description');const sn=get(row,'sn');if(!description&&!sn)continue;records.push({sn,description,location:get(row,'location'),building:get(row,'building'),level:get(row,'level'),classificationRaw:get(row,'classification'),proposed:get(row,'proposed'),officer:get(row,'officer'),remark:get(row,'remark')||get(row,'action')});}
-  return {sheet:best.sheet,headerRow:best.hdr,headers,map,records};
+  if(map.description==null&&map.sn==null)return {error:'Could not match the required columns (S/N and Defect Description). Use the template headers, or map them by hand in the review step.'};
+  return {sheet:best.sheet,headerRow:best.hdr,headers,map,rows:best.rows,records:regExtract(best.rows,best.hdr,map)};
 }
 function regNextRef(discipline){return DEFECTS.filter(d=>d.discipline===discipline).reduce((m,d)=>Math.max(m,d.ref),0)+1;}
 function regToDefects(records,discipline){
@@ -1349,9 +1375,10 @@ function openUploadModal(discipline){
     body.innerHTML=discTabs()+
       `<div class="upstats"><div class="stat"><b style="color:var(--ok)">${built.fresh.length}</b><span>New defects</span></div><div class="stat"><b>${built.dup}</b><span>Already in register</span></div><div class="stat"><b>${res.records.length}</b><span>Rows read</span></div><div class="stat"><b>${matched}/${REG_FIELDS.length}</b><span>Columns matched</span></div></div>`+
       `<div class="two" style="margin-top:14px"><div class="card"><div class="ch"><h3>Source</h3></div><div class="cb"><div class="mini-row"><span class="muted">File</span><b>${esc(file.name)}</b></div><div class="mini-row"><span class="muted">Sheet</span><b>${esc(res.sheet)}</b></div><div class="mini-row"><span class="muted">Header row</span><b>${res.headerRow+1}</b></div><div class="mini-row"><span class="muted">Goes to</span><b>LTA ${disc==='civil'?'Civil':'E&M'}</b></div></div></div>`+
-      `<div class="card"><div class="ch"><h3>Columns matched</h3></div><div class="cb" style="max-height:170px;overflow:auto">${REG_FIELDS.map(f=>`<div class="mini-row"><span class="muted">${esc(f.label)}${f.req?' *':''}</span>${res.map[f.id]!=null?`<b style="color:var(--ok)">${esc(String(res.headers[res.map[f.id]]||'').slice(0,26))}</b>`:'<span class="chip c-muted"><span class="cd"></span>not matched</span>'}</div>`).join('')}</div></div></div>`+
+      `<div class="card"><div class="ch"><h3>Columns</h3><span class="muted" style="font-size:12px">${matched}/${REG_FIELDS.length} matched · adjust if needed</span></div><div class="cb" style="max-height:200px;overflow:auto">${REG_FIELDS.map(f=>`<div class="mini-row"><span class="muted">${esc(f.label)}${f.req?' *':''}</span><select data-map="${f.id}" style="max-width:210px;height:30px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff"><option value="">— not in file —</option>${res.headers.map((h,i)=>(h!=null&&String(h).trim()!=='')?`<option value="${i}" ${res.map[f.id]===i?'selected':''}>${esc(String(h).slice(0,38))}</option>`:'').join('')}</select></div>`).join('')}</div><div style="padding:10px 16px;border-top:1px solid var(--line-2);text-align:right"><button class="btn sm" id="upApplyCols">Apply column changes</button></div></div></div>`+
       (built.fresh.length?`<div class="card" style="margin-top:14px"><div class="ch"><h3>New defects preview</h3><span class="muted" style="font-size:12px">first ${Math.min(8,built.fresh.length)} of ${built.fresh.length}</span></div><div class="tbl-wrap"><table class="grid-table"><thead><tr><th>Ref</th><th>S/N</th><th>Description</th><th>Classification</th><th>Location</th></tr></thead><tbody>${built.fresh.slice(0,8).map(d=>`<tr><td><b class="sn">${esc(d.refLabel)}</b></td><td>${esc(d.sn)}</td><td>${esc(d.description)}</td><td>${esc(d.classification)}</td><td>${esc(d.location)}</td></tr>`).join('')}</tbody></table></div></div>`:`<div class="flag" style="margin-top:14px">ⓘ <span>Every row in this file is already in the register, so nothing new would be added.</span></div>`);
     $("#upDisc",body).onclick=e=>{const b=e.target.closest('button[data-d]');if(b){disc=b.dataset.d;parsed.built=regToDefects(res.records,disc);review();}};
+    const applyCols=$("#upApplyCols",body);if(applyCols)applyCols.onclick=()=>{const nm={};$$('[data-map]',body).forEach(sel=>{if(sel.value!=='')nm[sel.dataset.map]=+sel.value;});if(nm.description==null&&nm.sn==null){alert('Map at least S/N or Defect Description.');return;}res.map=nm;res.records=regExtract(res.rows,res.headerRow,nm);parsed.built=regToDefects(res.records,disc);review();};
     foot.innerHTML=`<button class="btn" id="upback">Choose another file</button><button class="btn primary" id="upgo" ${built.fresh.length?'':'disabled'}>${built.fresh.length?'Import '+built.fresh.length+' new defect'+(built.fresh.length>1?'s':'')+' to LTA '+(disc==='civil'?'Civil':'E&M'):'No new defects'}</button>`;
     $("#upback",foot).onclick=()=>pick();
     $("#upgo",foot).onclick=doImport;
