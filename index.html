@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rectify — Integrated Handover Management (Rectify 2.0 prototype)</title>
+<meta name="claude:search" content="Interactive prototype of Rectify 2.0, a construction handover (TCCC) management platform for LTA, contractors and operators. One TCCC package per contract, keyed by contract number, with contract-scoped user access accounts. Walk through a Handover Command Centre with mandatory readiness gates, a document register, a three-party document review split-screen, systems and assets, defect linkage, access control and certificate acceptance. Uses synthetic EWL Rail Depot data. Resembles a modern project-management app like Linear or Notion crossed with a document review tool.">
+<style>
+  :root{
+    --bg:#f5f7f8; --surface:#ffffff; --surface-2:#fafbfc;
+    --ink:#14212b; --ink-2:#47555f; --ink-3:#7b8893; --line:#e4e8ea; --line-2:#eef1f2;
+    --brand:#0e5c6b; --brand-2:#0a414c; --brand-ink:#e8f3f4; --brand-accent:#2bb3a3;
+    --sidebar:#0b353d; --sidebar-2:#0e424c; --sidebar-ink:#cfe0e2; --sidebar-muted:#8db0b4;
+    --ok:#1f7a4d; --ok-bg:#e7f4ec; --warn:#9a6300; --warn-bg:#fbf0db;
+    --bad:#b42318; --bad-bg:#fdeceb; --info:#135d78; --info-bg:#e5f0f4;
+    --muted:#5c6a74; --muted-bg:#eef1f2; --draft:#6b5bd1; --draft-bg:#ecebfa;
+    --radius:9px; --shadow:0 1px 2px rgba(16,32,40,.05);
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  a{color:var(--brand);text-decoration:none}
+  button{font-family:inherit}
+
+  .app{display:grid;grid-template-columns:234px 1fr;height:100vh;overflow:hidden}
+  .sidebar{background:var(--sidebar);color:var(--sidebar-ink);display:flex;flex-direction:column;overflow-y:auto}
+  .main{display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+  /* Brand — original Rectify wordmark */
+  .brand{padding:17px 18px 15px;display:flex;align-items:center;gap:11px;border-bottom:1px solid rgba(255,255,255,.07)}
+  .logo-mark{width:32px;height:32px;border-radius:8px;background:var(--brand-accent);display:flex;align-items:center;justify-content:center;flex:0 0 32px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .logo-mark svg{width:18px;height:18px}
+  .brand .wm{font-size:19px;font-weight:700;letter-spacing:-.2px;color:#fff;line-height:1.05}
+  .brand .sub{display:block;font-size:10.5px;color:var(--sidebar-muted);letter-spacing:.2px;margin-top:1px;font-weight:500}
+  nav{padding:8px 10px;flex:1}
+  .nav-group{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--sidebar-muted);margin:14px 10px 5px;font-weight:600}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:7px;color:var(--sidebar-ink);cursor:pointer;font-size:13.5px;font-weight:500;margin-bottom:1px;border:none;background:none;width:100%;text-align:left}
+  .nav-item:hover{background:var(--sidebar-2)}
+  .nav-item.active{background:#0f4b56;color:#fff}
+  .nav-item .ico{width:16px;height:16px;flex:0 0 16px;opacity:.85}
+  .nav-item .badge{margin-left:auto;background:#c2410c;color:#fff;font-size:10.5px;font-weight:700;border-radius:9px;padding:1px 6px;min-width:18px;text-align:center}
+  .sidebar-foot{padding:12px 16px;border-top:1px solid rgba(255,255,255,.07);font-size:11.5px;color:var(--sidebar-muted)}
+  .sidebar-foot b{color:#cfe0e2}
+
+  .topbar{height:56px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 20px;flex:0 0 56px}
+  .search{flex:1;max-width:460px;position:relative}
+  .search input{width:100%;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 12px 0 34px;font-size:13.5px;background:var(--surface-2);color:var(--ink)}
+  .search input:focus{outline:none;border-color:var(--brand);background:#fff}
+  .search svg{position:absolute;left:10px;top:9px;color:var(--ink-3)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2)}
+  .seg button{border:none;background:none;padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer;border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:none}
+  .seg button.on{background:var(--brand);color:#fff}
+  .topbar .spacer{flex:1}
+  .pill-demo{font-size:11px;font-weight:700;letter-spacing:.3px;color:var(--warn);background:var(--warn-bg);border:1px solid #f0dcb4;padding:3px 9px;border-radius:20px}
+  .user{display:flex;align-items:center;gap:9px}
+  .avatar{width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  .user .u-name{font-size:12.5px;font-weight:600;line-height:1.1}
+  .user .u-role{font-size:11px;color:var(--ink-3)}
+  .iconbtn{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative}
+  .iconbtn .dot-red{position:absolute;top:6px;right:7px;width:7px;height:7px;background:#c2410c;border-radius:50%;border:1.5px solid #fff}
+
+  .content{flex:1;overflow-y:auto;padding:22px 26px 60px}
+  .view{display:none;animation:fade .18s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+  .page-head h1{font-size:21px;margin:0 0 3px;letter-spacing:-.3px}
+  .page-head .crumb{font-size:12px;color:var(--ink-3);margin-bottom:5px}
+  .page-head p{margin:0;color:var(--ink-2);font-size:13px}
+
+  .btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
+  .btn:hover{border-color:#cfd6d9}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-2)}
+  .btn.primary:disabled{background:#9db6bb;border-color:#9db6bb;cursor:not-allowed}
+  .btn.sm{height:30px;padding:0 10px;font-size:12px}
+
+  .grid{display:grid;gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card .ch{padding:13px 16px;border-bottom:1px solid var(--line-2);display:flex;align-items:center;justify-content:space-between}
+  .card .ch h3{margin:0;font-size:14px;font-weight:650}
+  .card .cb{padding:16px}
+  .card .ch .link{font-size:12px;font-weight:600}
+
+  .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px}
+  .tile .k{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-3);font-weight:600}
+  .tile .v{font-size:26px;font-weight:700;letter-spacing:-.5px;margin-top:4px}
+  .tile.accent-bad .v{color:var(--bad)} .tile.accent-warn .v{color:var(--warn)} .tile.accent-ok .v{color:var(--ok)}
+
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap}
+  .chip .cd{width:6px;height:6px;border-radius:50%}
+  .c-ok{background:var(--ok-bg);color:var(--ok)} .c-ok .cd{background:var(--ok)}
+  .c-warn{background:var(--warn-bg);color:var(--warn)} .c-warn .cd{background:var(--warn)}
+  .c-bad{background:var(--bad-bg);color:var(--bad)} .c-bad .cd{background:var(--bad)}
+  .c-info{background:var(--info-bg);color:var(--info)} .c-info .cd{background:var(--info)}
+  .c-muted{background:var(--muted-bg);color:var(--muted)} .c-muted .cd{background:var(--muted)}
+  .c-draft{background:var(--draft-bg);color:var(--draft)} .c-draft .cd{background:var(--draft)}
+
+  .hero{display:grid;grid-template-columns:260px 1fr;gap:0;overflow:hidden}
+  .hero .ring-side{background:linear-gradient(160deg,#0e4c57,#0b353d);color:#fff;padding:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .ring{position:relative;width:148px;height:148px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .rtext{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .rtext b{font-size:34px;font-weight:700;letter-spacing:-1px}
+  .ring .rtext span{font-size:11px;color:#9ec4c8;text-transform:uppercase;letter-spacing:.5px}
+  .ring-side .rcap{margin-top:14px;font-size:12.5px;color:#bfd9dc}
+  .hero .gates{padding:18px 20px}
+  .gates h3{margin:0 0 3px;font-size:14px}
+  .gates .sub{font-size:12px;color:var(--ink-2);margin-bottom:14px}
+  .gate{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--line-2)}
+  .gate:last-child{border-bottom:none}
+  .gate .gi{width:22px;height:22px;border-radius:50%;flex:0 0 22px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+  .gate .gt{font-weight:600;font-size:13px}
+  .gate .gm{font-size:12px;color:var(--ink-3)}
+  .gate .right{margin-left:auto}
+
+  .alert-blocked{background:var(--bad-bg);border:1px solid #f3c9c4;color:#8a2017;border-radius:8px;padding:11px 14px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:9px;margin-bottom:16px}
+  .alert-blocked .x{width:20px;height:20px;background:var(--bad);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 20px}
+
+  .qlist{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}
+  .q{display:flex;gap:9px;align-items:flex-start;font-size:13px}
+  .q .qn{color:var(--brand);font-weight:700}
+
+  .tbl-wrap{overflow-x:auto}
+  table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-3);font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--surface-2);position:sticky;top:0}
+  table.tbl td{padding:10px 12px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+  table.tbl tr:last-child td{border-bottom:none}
+  table.tbl.rows tr{cursor:pointer}
+  table.tbl.rows tbody tr:hover{background:#f3f8f9}
+  .ref{font-family:var(--mono);font-size:11.5px;color:var(--ink-2);background:var(--line-2);padding:1px 6px;border-radius:5px}
+  .docname{font-weight:600;color:var(--ink)}
+  .sysname{color:var(--ink-2)}
+  .owner-overdue{color:var(--bad);font-weight:600}
+
+  .pbar{height:7px;background:var(--line);border-radius:5px;overflow:hidden;min-width:90px}
+  .pbar i{display:block;height:100%;border-radius:5px;background:var(--brand)}
+  .pbar.b-bad i{background:var(--bad)} .pbar.b-warn i{background:var(--warn)} .pbar.b-ok i{background:var(--ok)}
+  .catrow{display:grid;grid-template-columns:150px 1fr 48px;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--line-2)}
+  .catrow:last-child{border-bottom:none}
+  .catrow .cn{font-size:12.5px;font-weight:600}
+  .catrow .cn small{font-weight:500;color:var(--ink-3);display:block;font-size:11px}
+  .catrow .pv{text-align:right;font-size:12.5px;font-weight:700}
+
+  .filterbar{display:flex;gap:9px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .filterbar input,.filterbar select{height:34px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font-size:13px;background:#fff;color:var(--ink)}
+  .filterbar input.fsearch{min-width:240px;padding-left:30px}
+  .fsearch-wrap{position:relative}
+  .fsearch-wrap svg{position:absolute;left:9px;top:9px;color:var(--ink-3)}
+  .fcount{margin-left:auto;font-size:12px;color:var(--ink-3)}
+
+  .overlay{position:fixed;inset:0;background:rgba(10,20,25,.44);display:none;z-index:50;align-items:stretch;justify-content:flex-end}
+  .overlay.open{display:flex}
+  .review{width:min(1080px,94vw);background:var(--bg);display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+  .review-head{height:54px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px;flex:0 0 54px}
+  .review-head .rt{font-weight:650;font-size:14px}
+  .review-head .rt small{font-weight:500;color:var(--ink-3);font-size:12px}
+  .review-head .closeb{margin-left:auto;width:32px;height:32px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:16px;color:var(--ink-2)}
+  .review-body{flex:1;display:grid;grid-template-columns:1fr 410px;overflow:hidden}
+  .preview{background:#5b6a72;overflow-y:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:14px}
+  .pvtoolbar{width:100%;max-width:560px;display:flex;align-items:center;gap:8px;color:#dfe6e8;font-size:12px}
+  .pvtoolbar .pg{margin-left:auto;background:rgba(255,255,255,.14);padding:3px 9px;border-radius:6px}
+  .page{width:100%;max-width:560px;background:#fff;border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.25);padding:34px 40px;min-height:560px;position:relative}
+  .page h4{margin:0 0 3px;font-size:15px}
+  .page .ph-meta{font-size:11px;color:#888;border-bottom:1px solid #eee;padding-bottom:10px;margin-bottom:14px}
+  .page p{font-size:12px;color:#3f4a52;margin:0 0 9px;line-height:1.6}
+  .page .skeleton{height:9px;background:#eef1f2;border-radius:3px;margin:7px 0}
+  .page .pin{position:absolute;width:22px;height:22px;background:var(--warn);color:#fff;border-radius:50% 50% 50% 2px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .page .tbl-mini{width:100%;border-collapse:collapse;margin-top:6px}
+  .page .tbl-mini td{border:1px solid #e6e6e6;padding:4px 7px;font-size:11px;color:#444}
+
+  .rpanel{background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+  .rtabs{display:flex;border-bottom:1px solid var(--line);flex:0 0 auto}
+  .rtabs button{flex:1;border:none;background:none;padding:11px 4px;font-size:12px;font-weight:600;color:var(--ink-3);cursor:pointer;border-bottom:2px solid transparent}
+  .rtabs button.on{color:var(--brand);border-bottom-color:var(--brand)}
+  .rtab-body{flex:1;overflow-y:auto;padding:14px}
+  .rtab{display:none} .rtab.on{display:block}
+  .badges2{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .cmt{border:1px solid var(--line);border-radius:8px;padding:11px 12px;margin-bottom:10px}
+  .cmt.resolved{background:var(--surface-2);opacity:.85}
+  .cmt.internal{border-color:#e4d8b0;background:#fdfaef}
+  .cmt .ch2{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+  .cmt .who{font-weight:650;font-size:12.5px}
+  .cmt .meta{font-size:11px;color:var(--ink-3);margin-left:auto}
+  .cmt .body{font-size:12.5px;color:var(--ink-2)}
+  .cmt .acts{margin-top:8px;display:flex;gap:7px}
+  .cmt .loc{font-size:11px;color:var(--brand);font-weight:600;margin-bottom:4px}
+  .internal-tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;color:#8a6d16;background:#f4e9c4;padding:1px 6px;border-radius:4px}
+  .cbox{border-top:1px solid var(--line);padding:12px;flex:0 0 auto;background:var(--surface-2)}
+  .cbox textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-family:inherit;font-size:12.5px;resize:none;height:54px}
+  .cbox .row{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .cbox label.int{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:5px}
+  .ver{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:12.5px;align-items:center}
+  .ver .vn{font-family:var(--mono);font-weight:700;color:var(--ink)}
+  .act-item{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:12px}
+  .act-item .ad{color:var(--ink-3);white-space:nowrap}
+
+  .action-item{display:flex;align-items:center;gap:13px;padding:13px 16px;border-bottom:1px solid var(--line-2);cursor:pointer}
+  .action-item:hover{background:#f3f8f9}
+  .action-item:last-child{border-bottom:none}
+  .action-item .amark{width:4px;height:36px;border-radius:3px;background:var(--line);flex:0 0 4px}
+  .action-item.pri-high .amark{background:var(--bad)} .action-item.pri-med .amark{background:var(--warn)} .action-item.pri-low .amark{background:var(--brand)}
+  .action-item .atext{flex:1;min-width:0}
+  .action-item .at{font-weight:600;font-size:13.5px}
+  .action-item .asub{font-size:12px;color:var(--ink-3);margin-top:1px}
+  .action-item .adue{font-size:12px;font-weight:600;white-space:nowrap}
+
+  .linkpills{display:flex;flex-wrap:wrap;gap:5px}
+  .lp{font-size:11px;background:var(--line-2);color:var(--ink-2);padding:2px 8px;border-radius:5px;font-weight:600}
+
+  .sig{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line-2)}
+  .sig:last-child{border-bottom:none}
+  .sig .org{width:86px;font-size:11px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.3px}
+  .sig .pos{flex:1;font-size:13px;font-weight:600}
+  .sig .sline{width:170px;border-bottom:1.5px dashed var(--line);height:20px}
+
+  .empty{text-align:center;padding:48px 20px;color:var(--ink-3)}
+  .empty .ei{width:46px;height:46px;border-radius:12px;background:var(--line-2);display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;color:var(--ink-3)}
+  .empty h3{margin:0 0 5px;color:var(--ink-2);font-size:15px}
+  .empty p{margin:0 auto;max-width:360px;font-size:13px}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  .muted{color:var(--ink-3)}
+  .flag{font-size:11.5px;background:#fff4e5;border:1px solid #f0dcb4;color:#7a561a;padding:7px 11px;border-radius:7px;display:flex;gap:8px;align-items:flex-start;margin-top:10px}
+  .banner{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:8px;font-size:12.5px;margin-bottom:18px}
+
+  /* Access form */
+  .form-grid{display:grid;grid-template-columns:repeat(5,1fr) auto;gap:10px;align-items:end}
+  .fld{display:flex;flex-direction:column;gap:4px}
+  .fld label{font-size:11px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.3px}
+  .fld input,.fld select{height:36px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font-size:13px;background:#fff;color:var(--ink)}
+  @media(max-width:1080px){.tiles{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}.two,.three{grid-template-columns:1fr}.qlist{grid-template-columns:1fr}.review-body{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}}
+
+  /* ---- Defects (ported interface) ---- */
+  .dtoolbar{display:flex;gap:9px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .dsearch{flex:1;min-width:230px;max-width:420px;display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:0 10px;height:36px}
+  .dsearch svg{color:var(--ink-3);flex:0 0 15px}
+  .dsearch input{border:none;background:none;outline:none;flex:1;font-size:13.5px;padding:0 8px;color:var(--ink)}
+  .dsearch kbd{font-family:var(--mono);font-size:11px;color:var(--ink-3);border:1px solid var(--line);border-radius:4px;padding:0 5px;background:#fff}
+  .btn.on-toggle{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .badge2{display:inline-block;background:var(--line);color:var(--ink-2);border-radius:9px;padding:0 6px;font-size:11px;font-weight:700;margin-left:2px;font-style:normal}
+  .btn.on-toggle .badge2{background:rgba(255,255,255,.25);color:#fff}
+  .dfbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;padding:11px 12px;background:var(--surface);border:1px solid var(--line);border-radius:9px}
+  .fb-filters{display:flex;gap:9px;flex-wrap:wrap;align-items:flex-end}
+  .fb-sorts{display:flex;gap:6px;align-items:flex-end}
+  .fb-item{display:flex;flex-direction:column;gap:3px;font-size:10px;color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+  .fb-item>span{padding-left:2px}
+  .fb-item select{height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:12.5px;color:var(--ink);padding:0 8px;text-transform:none;font-weight:500;letter-spacing:0;min-width:120px}
+  .fb-item.on select{border-color:var(--brand);color:var(--brand);font-weight:600}
+  .fb-item.fb-check{flex-direction:row;align-items:center;gap:6px;text-transform:none;font-size:12.5px;color:var(--ink-2);font-weight:500;letter-spacing:0;height:32px}
+  .fb-more,.fb-reset{background:none;border:none;color:var(--brand);font-weight:600;font-size:12.5px;cursor:pointer;height:32px}
+  .fb-reset{color:var(--bad)}
+  .fb-dir{width:32px;height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer;font-size:15px;color:var(--ink-2)}
+  .dstage{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .seg-tabs{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2);flex-wrap:wrap}
+  .seg-tabs button{border:none;border-right:1px solid var(--line);background:none;padding:7px 11px;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer;display:flex;gap:6px;align-items:center}
+  .seg-tabs button:last-child{border-right:none}
+  .seg-tabs button.on{background:var(--brand);color:#fff}
+  .seg-tabs button em{font-style:normal;background:rgba(0,0,0,.08);border-radius:8px;padding:0 6px;font-size:11px}
+  .seg-tabs button.on em{background:rgba(255,255,255,.25)}
+  .dchips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+  .dchip{display:inline-flex;align-items:center;gap:5px;background:var(--muted-bg);border:1px solid var(--line);color:var(--ink-2);border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
+  .dchip.clear{background:none;color:var(--bad)}
+  .grid-table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .grid-table th{text-align:left;color:var(--ink-3);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface-2);white-space:nowrap;position:sticky;top:0}
+  .grid-table th.num{text-align:right}
+  .grid-table th button{background:none;border:none;font:inherit;color:inherit;cursor:pointer;display:inline-flex;gap:3px;align-items:center;text-transform:uppercase;font-size:10.5px;font-weight:600;letter-spacing:.4px}
+  .grid-table th.sorted{color:var(--brand)}
+  .grid-table td{padding:8px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+  .grid-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .grid-table tbody tr{cursor:pointer}
+  .grid-table tbody tr:hover{background:#f3f8f9}
+  .grid-table tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--brand)}
+  .c-sel-col{width:34px;text-align:center}
+  .sn{font-family:var(--mono);font-size:11.5px}
+  .od{display:inline-block;background:var(--warn-bg);color:var(--warn);border-radius:5px;padding:0 6px;font-size:10.5px;font-weight:700;margin-left:6px}
+  .od.rw{background:var(--bad-bg);color:var(--bad)}
+  .stagepill{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;color:#fff;white-space:nowrap}
+  .clstag{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+  .distag{font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;color:#fff;white-space:nowrap}
+  .table-foot{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-top:1px solid var(--line-2);font-size:12px;color:var(--ink-3)}
+  .pager{display:flex;gap:10px;align-items:center}
+  .pager select{height:28px;border:1px solid var(--line);border-radius:6px}
+  .pager button{width:28px;height:28px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+  .pager button:disabled{opacity:.4;cursor:default}
+  .sel-bar{display:flex;gap:10px;align-items:center;margin-top:12px;padding:10px 14px;background:#0b353d;color:#fff;border-radius:9px;font-size:13px}
+  .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
+  .lane{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;display:flex;flex-direction:column;min-height:120px}
+  .lane>header{display:flex;align-items:center;gap:7px;padding:9px 11px;border-bottom:1px solid var(--line);font-size:12.5px}
+  .lane>header i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:0 0 9px}
+  .lane>header b{font-weight:650}.lane>header em{margin-left:auto;font-style:normal;color:var(--ink-3)}
+  .lane-body{padding:8px;display:flex;flex-direction:column;gap:8px}
+  .bcard{text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px;cursor:pointer;display:flex;flex-direction:column;gap:5px}
+  .bcard:hover{border-color:var(--brand)}
+  .bc-top{display:flex;justify-content:space-between;align-items:center}
+  .bc-desc{font-size:12px;color:var(--ink)}
+  .bc-meta{font-size:11px;color:var(--ink-3)}
+  .bc-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3)}
+  .dmodal-ov{position:fixed;inset:0;background:rgba(10,20,25,.44);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .dmodal{background:#fff;border-radius:12px;width:100%;display:flex;flex-direction:column;max-height:86vh;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .dm-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .dm-head h3{margin:0;font-size:15px}
+  .dm-x{border:none;background:none;font-size:16px;cursor:pointer;color:var(--ink-2)}
+  .dm-body{padding:16px;overflow-y:auto}
+  .dm-foot{display:flex;justify-content:flex-end;gap:9px;padding:12px 16px;border-top:1px solid var(--line)}
+  .facet{border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+  .facet summary{padding:9px 12px;font-weight:600;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}
+  .facet .facet-list{padding:4px 12px 10px;display:flex;flex-direction:column;gap:5px;max-height:190px;overflow:auto}
+  .check{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)}
+  .check em{margin-left:auto;font-style:normal;color:var(--ink-3);font-size:11.5px}
+  .dfield{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+  .dfield label{font-size:11px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.3px}
+  .dfield input,.dfield select{height:34px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font-size:13px}
+  .d-track{list-style:none;display:flex;padding:0;margin:14px 0}
+  .d-track li{flex:1;text-align:center;font-size:11px;color:var(--ink-3);position:relative}
+  .d-track li i{display:block;width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:#fff;margin:0 auto 5px}
+  .d-track li.done i{background:var(--brand);border-color:var(--brand)}
+  .d-track li.done{color:var(--ink)}
+  .d-track li::before{content:'';position:absolute;top:8px;left:-50%;width:100%;height:2px;background:var(--line);z-index:0}
+  .d-track li:first-child::before{display:none}
+  .kvs{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin:14px 0}
+  .kvs.one{grid-template-columns:1fr}
+  .kv{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line-2);font-size:12.5px}
+  .kv dt{color:var(--ink-3);min-width:120px;margin:0}
+  .kv dd{margin:0;color:var(--ink);font-weight:500}
+  .act-card{border:1px solid var(--line);border-left:4px solid var(--c,var(--brand));border-radius:9px;padding:13px 14px;margin:12px 0}
+  .act-card .hint{font-weight:650;font-size:13px}
+  .act-card .wait{font-size:12px;color:var(--ink-3);margin-top:2px}
+  .act-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+  .hist-row{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:12.5px}
+  .hist-row i{width:10px;height:10px;border-radius:50%;border:2px solid var(--line);margin-top:3px;flex:0 0 10px}
+  .hist-row b{font-weight:600}.hist-row span{color:var(--ink-3);font-size:11.5px;display:block}
+  .gallery{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+  .gallery .ph{width:64px;height:46px;border-radius:6px;background:var(--line-2);display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:10px}
+</style>
+</head>
+<body data-role="lta">
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#073b42" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6"/></svg>
+      </div>
+      <div>
+        <span class="wm">Rectify</span>
+        <span class="sub">Handover Management</span>
+      </div>
+    </div>
+    <nav id="nav">
+      <div class="nav-group">Workspace</div>
+      <button class="nav-item active" data-view="overview"><span class="ico">◧</span>Overview</button>
+      <button class="nav-item" data-view="actions"><span class="ico">☑</span>My Actions<span class="badge" id="navActions">12</span></button>
+      <button class="nav-item" data-view="packages"><span class="ico">▣</span>Contracts &amp; TCCC</button>
+      <button class="nav-item" data-view="documents"><span class="ico">▤</span>Documents</button>
+      <button class="nav-item" data-view="systems"><span class="ico">⬡</span>Systems &amp; Assets</button>
+      <button class="nav-item" data-view="defects"><span class="ico">⚠</span>Defects<span class="badge" style="background:#b42318">1</span></button>
+      <div class="nav-group">Handover</div>
+      <button class="nav-item" data-view="spares"><span class="ico">⬚</span>Spares</button>
+      <button class="nav-item" data-view="warranty"><span class="ico">◈</span>Warranty &amp; DLP</button>
+      <button class="nav-item" data-view="acceptance"><span class="ico">✓</span>Acceptance</button>
+      <button class="nav-item" data-view="reports"><span class="ico">▦</span>Reports</button>
+      <div class="nav-group">Admin</div>
+      <button class="nav-item" data-view="access"><span class="ico">⚷</span>Access &amp; Accounts</button>
+      <button class="nav-item" data-view="integrations"><span class="ico">⇄</span>Integrations</button>
+      <button class="nav-item" data-view="settings"><span class="ico">⚙</span>Settings</button>
+    </nav>
+    <div class="sidebar-foot">
+      <b>EWL Rail Depot</b><br>Contract T301 · one TCCC
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="globalSearch" placeholder="Search documents, assets, references, actions…">
+      </div>
+      <div class="seg" id="roleSeg" title="Switch your role (demo)">
+        <button class="on" data-role="lta">LTA PM</button>
+        <button data-role="contractor">Contractor</button>
+        <button data-role="operator">Operator</button>
+      </div>
+      <div class="spacer"></div>
+      <span class="pill-demo">PROTOTYPE · synthetic data</span>
+      <button class="iconbtn" title="Notifications">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+        <span class="dot-red"></span>
+      </button>
+      <div class="user">
+        <div class="avatar" id="avatar">IS</div>
+        <div>
+          <div class="u-name" id="uName">Iniya S.</div>
+          <div class="u-role" id="uRole">LTA Project Manager</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="content" id="content">
+      <section class="view active" data-view="overview" id="view-overview"></section>
+      <section class="view" data-view="actions" id="view-actions"></section>
+      <section class="view" data-view="packages" id="view-packages"></section>
+      <section class="view" data-view="documents" id="view-documents"></section>
+      <section class="view" data-view="systems" id="view-systems"></section>
+      <section class="view" data-view="defects" id="view-defects"></section>
+      <section class="view" data-view="acceptance" id="view-acceptance"></section>
+      <section class="view" data-view="access" id="view-access"></section>
+      <section class="view" data-view="integrations" id="view-integrations"></section>
+      <section class="view" data-view="spares" id="view-spares"></section>
+      <section class="view" data-view="warranty" id="view-warranty"></section>
+      <section class="view" data-view="reports" id="view-reports"></section>
+      <section class="view" data-view="settings" id="view-settings"></section>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"><div class="review" id="review"></div></div>
+
+<script>
+/* ---------------- Synthetic data (EWL Rail Depot) ----------------
+   Model: ONE TCCC package per contract. The contract number is the unique key. */
+const PKG = {
+  contract:"T301", tccc:"TCCC-T301", name:"EWL Rail Depot",
+  readiness:72, gatesMet:3, gatesTotal:4, target:"24 days",
+  required:186, accepted:142, review:28, missing:16, applicable:"8 of 11 applicable categories ready"
+};
+// Each contract = one TCCC package, keyed by contract number
+const CONTRACTS = [
+  {contract:"T301", tccc:"TCCC-T301", name:"EWL Rail Depot — Main Handover", readiness:72, status:"Blocked", statusType:"bad", scope:"Depot building, M&E, air compressors, fire protection", target:"24 days"},
+  {contract:"T302", tccc:"TCCC-T302", name:"EWL Depot — E&M Systems", readiness:41, status:"In progress", statusType:"warn", scope:"SCADA, power distribution, HVAC", target:"68 days"},
+  {contract:"T303", tccc:"TCCC-T303", name:"EWL Depot — Civil Structures", readiness:12, status:"Preparing", statusType:"muted", scope:"Civil works, drainage, external works", target:"— (not set)"}
+];
+const GATES = [
+  {t:"Statutory permits (B13)", m:"Temporary Occupation Permit accepted", state:"ok"},
+  {t:"Handover-blocking defects", m:"1 safety-critical defect open (E12)", state:"bad"},
+  {t:"Document release approvals", m:"All required external releases authorised", state:"ok"},
+  {t:"Formal TCCC acceptance", m:"Awaiting — blocked by open gate above", state:"pending"}
+];
+const CATS = [
+  {c:"B1", n:"PE Certificates", p:100, s:"ready"},
+  {c:"B2", n:"Spares Provision", p:85, s:"in progress"},
+  {c:"B3", n:"Warranties", p:null, s:"N/A — flagged"},
+  {c:"B4", n:"O&M Manuals", p:78, s:"in progress"},
+  {c:"B5", n:"As-built Drawings", p:90, s:"review overdue"},
+  {c:"B6", n:"Testing & Commissioning", p:100, s:"ready"},
+  {c:"B7", n:"Training Manuals", p:100, s:"ready"},
+  {c:"B8", n:"Outstanding Works", p:45, s:"BLOCKING"},
+  {c:"B10", n:"QA/QC Certification", p:100, s:"ready"},
+  {c:"B11", n:"Software Licence Certs", p:60, s:"in progress"},
+  {c:"B12", n:"FCDD", p:null, s:"N/A — flagged"},
+  {c:"B13", n:"Statutory Permits", p:100, s:"ready"},
+  {c:"B14", n:"Others", p:null, s:"NIL declared"}
+];
+const CONSTRAINTS = [
+  {t:"Safety-related outstanding defect", owner:"Contractor", cat:"B8", d:"Air compressor guard not secured (E12) — blocks handover"},
+  {t:"O&M manual revision pending", owner:"Contractor", cat:"B4", d:"Mechanical System Manual (OM-003) not yet submitted"},
+  {t:"As-built drawing review overdue", owner:"Operator", cat:"B5", d:"Architectural Drawings (AB-001) R04 awaiting Operator review"}
+];
+const DOCS = [
+  {ref:"OM-001", title:"Air Compressor O&M Manual", cat:"B4", sys:"Air Compressors", rev:"R03", tr:"T-1042", status:"Under review", st:"info", owner:"Operator", due:"awaiting response", cls:"Official (Closed)", rel:"Approved — LTA & Operator", hot:true},
+  {ref:"OM-002", title:"Fire Hydrant Manual", cat:"B4", sys:"Fire Protection", rev:"R02", tr:"T-1051", status:"Under review", st:"info", owner:"Operator", due:"2 days", cls:"Official (Closed)", rel:"Approved — Operator"},
+  {ref:"AB-001", title:"Architectural Drawings", cat:"B5", sys:"Depot Building", rev:"R04", tr:"T-1033", status:"Resubmit", st:"bad", owner:"Contractor", due:"Overdue", overdue:true, cls:"Official (Closed)", rel:"Not yet authorised"},
+  {ref:"TC-001", title:"Fuel Dispenser T&C Records", cat:"B6", sys:"Fuel System", rev:"R01", tr:"T-1060", status:"Accepted", st:"ok", owner:"LTA", due:"Completed", cls:"Official (Closed)", rel:"Approved — both"},
+  {ref:"TR-001", title:"Wedge Blocker Training Manual", cat:"B7", sys:"Wedge Blockers", rev:"R01", tr:"T-1066", status:"Submitted", st:"warn", owner:"LTA", due:"4 days", cls:"Official (Closed)", rel:"Pending classification"},
+  {ref:"OM-003", title:"Mechanical System Manual", cat:"B4", sys:"HVAC", rev:"—", tr:"—", status:"Missing", st:"bad", owner:"Contractor", due:"Overdue", overdue:true, cls:"—", rel:"—"},
+  {ref:"PE-001", title:"PE Certificate of Supervision", cat:"B1", sys:"Depot Structure", rev:"R01", tr:"T-1001", status:"Accepted", st:"ok", owner:"LTA", due:"Completed", cls:"Official (Closed)", rel:"Approved — both"},
+  {ref:"AB-002", title:"As-built Drainage Drawings", cat:"B5", sys:"Drainage", rev:"R02", tr:"T-1035", status:"Under review", st:"info", owner:"Operator", due:"3 days", cls:"Official (Closed)", rel:"Approved — Operator"},
+  {ref:"TC-002", title:"Air Compressor T&C Records", cat:"B6", sys:"Air Compressors", rev:"R02", tr:"T-1044", status:"Accepted", st:"ok", owner:"LTA", due:"Completed", cls:"Official (Closed)", rel:"Approved — both"},
+  {ref:"QA-001", title:"QA/QC Certificate — Air Compressors", cat:"B10", sys:"Air Compressors", rev:"R01", tr:"T-1070", status:"Accepted", st:"ok", owner:"LTA", due:"Completed", cls:"Official (Closed)", rel:"Approved — both"},
+  {ref:"SP-001", title:"Spares Provision List", cat:"B2", sys:"Depot M&E", rev:"R01", tr:"T-1012", status:"Under review", st:"info", owner:"Operator", due:"5 days", cls:"Official (Closed)", rel:"Internal only"},
+  {ref:"TOP-001", title:"Temporary Occupation Permit", cat:"B13", sys:"Depot Building", rev:"R01", tr:"T-1003", status:"Accepted", st:"ok", owner:"LTA", due:"Completed", cls:"Official (Open)", rel:"Approved — both"},
+  {ref:"SL-001", title:"SCADA Software Licence Certificate", cat:"B11", sys:"Control System", rev:"R01", tr:"T-1080", status:"Draft", st:"draft", owner:"Contractor", due:"—", cls:"Quarantine — unclassified", rel:"—"},
+  {ref:"QA-002", title:"QA/QC Certificate — Drainage", cat:"B10", sys:"Drainage", rev:"R01", tr:"T-1071", status:"Accepted", st:"ok", owner:"LTA", due:"Completed", cls:"Official (Closed)", rel:"Approved — both"}
+];
+const SYSTEMS = [
+  {n:"Air Compressors", links:["B4 O&M","B6 T&C","B5 Drawings","B7 Training","B10 QA/QC"], open:"1 safety-critical defect (E12)", ready:false},
+  {n:"Fire Protection", links:["B4 O&M","B6 T&C","B5 Drawings"], open:"O&M manual under Operator review", ready:false},
+  {n:"Fuel System", links:["B6 T&C","B5 Drawings"], open:"None", ready:true},
+  {n:"Wedge Blockers", links:["B7 Training","B6 T&C"], open:"Training manual awaiting LTA review", ready:false},
+  {n:"HVAC", links:["B4 O&M","B6 T&C"], open:"O&M manual (OM-003) missing", ready:false},
+  {n:"Drainage", links:["B5 Drawings","B10 QA/QC"], open:"As-built review overdue", ready:false}
+];
+/* ---- Defects model — ported from the original Rectify defect tracker ---- */
+const DISCIPLINES=[{id:'civil',label:'Civil',color:'#a2845e',prefix:'C'},{id:'em',label:'E&M',color:'#0e7c86',prefix:'E'}];
+const STAGES=[
+  {id:'new',label:'New',short:'New',owner:'lta',color:'#5e5ce6',hint:'Waiting for LTA to assign a contractor'},
+  {id:'assigned',label:'With contractor',short:'Contractor',owner:'contractor',color:'#ff9f0a',hint:'The contractor is fixing it'},
+  {id:'info',label:'Info requested',short:'Info',owner:'lta',color:'#bf5af2',hint:'The contractor needs more information from LTA'},
+  {id:'submitted',label:'Fix submitted',short:'Fix submitted',owner:'lta',color:'#0071e3',hint:'LTA is reviewing the contractor’s fix'},
+  {id:'returned',label:'Returned by STEL',short:'Returned',owner:'lta',color:'#ff3b30',hint:'STEL did not accept the fix; LTA decides the next step'},
+  {id:'awaiting',label:'Awaiting STEL acceptance',short:'STEL acceptance',owner:'stel',color:'#30b0c7',hint:'LTA approved the fix; STEL accepts or returns it'},
+  {id:'closed',label:'Closed',short:'Closed',owner:null,color:'#34c759',hint:'Accepted by STEL'}
+];
+const stageById=Object.fromEntries(STAGES.map(s=>[s.id,s]));
+const CLASSES=[{id:'Safety Related',color:'#ff3b30'},{id:'Major',color:'#ff9f0a'},{id:'Minor',color:'#5ac8fa'},{id:'Improvement',color:'#af52de'},{id:'Unclassified',color:'#aeaeb2'}];
+const DUE_OPTIONS={overdue:'Overdue',week:'Due within 7 days',none:'Open, no target date yet',set:'Has a target date'};
+const PHOTO_OPTIONS={none:'No photos',fix:'Has contractor fix photos',nofix:'No contractor fix photos yet'};
+function ownerLabel(r){return r.owner==='contractor'?(r.contractorName||'Contractor'):(r.owner?r.owner.toUpperCase():'—');}
+const DEF_COLUMNS=[
+  {id:'ref',label:'Ref',def:true,num:true,text:r=>r.refLabel},
+  {id:'discipline',label:'Discipline',def:true,text:r=>r.disciplineLabel},
+  {id:'sn',label:'S/N',def:true,text:r=>r.sn},
+  {id:'stage',label:'Stage',def:true,text:r=>stageById[r.stage].label},
+  {id:'classification',label:'Classification',def:true,text:r=>r.classification},
+  {id:'location',label:'Location',def:true,text:r=>r.location},
+  {id:'building',label:'Building',def:true,text:r=>r.building},
+  {id:'level',label:'Level / Room',def:false,text:r=>r.level},
+  {id:'description',label:'Description',def:true,text:r=>r.description},
+  {id:'contractor',label:'Contractor',def:true,text:r=>r.contractorName},
+  {id:'due',label:'Target date',def:true,text:r=>r.dueDate||'–'},
+  {id:'age',label:'Age',def:true,num:true,text:r=>r.ageDays+' d'},
+  {id:'photos',label:'Photos',def:true,num:true,text:r=>r.nRegister+' / '+r.nFix},
+  {id:'owner',label:'Waiting on',def:false,text:ownerLabel},
+  {id:'officer',label:'Inspection officer',def:false,text:r=>r.officer},
+  {id:'proposed',label:'Proposed rectification',def:false,text:r=>r.proposed},
+  {id:'fixNote',label:'Contractor’s fix note',def:false,text:r=>r.fixNote},
+  {id:'remark',label:'Remark',def:false,text:r=>r.remark}
+];
+const DEF_FACETS=[
+  {id:'stage',label:'Stage',get:r=>r.stage,name:v=>stageById[v].label,order:STAGES.map(s=>s.id)},
+  {id:'cls',label:'Classification',get:r=>r.classification,name:v=>v,order:CLASSES.map(c=>c.id)},
+  {id:'contractor',label:'Contractor',get:r=>r.contractorName||'Not assigned',name:v=>v},
+  {id:'building',label:'Building',get:r=>r.building||'—',name:v=>v},
+  {id:'location',label:'Location',get:r=>r.location||'—',name:v=>v},
+  {id:'officer',label:'Inspection officer',get:r=>r.officer||'—',name:v=>v}
+];
+const DEF_SORTS=[
+  {key:'ref',label:'Reference (C1, C2 …)',id:'ref',dir:1},
+  {key:'updated',label:'Recently updated',id:'age',dir:1},
+  {key:'due',label:'Target date, soonest first',id:'due',dir:1},
+  {key:'overdue',label:'Most overdue first',id:'overdueBy',dir:-1},
+  {key:'severity',label:'Severity (Safety Related first)',id:'classification',dir:1},
+  {key:'stage',label:'Workflow stage',id:'stage',dir:1},
+  {key:'location',label:'Location (A–Z)',id:'location',dir:1},
+  {key:'building',label:'Building',id:'building',dir:1},
+  {key:'contractor',label:'Contractor (A–Z)',id:'contractor',dir:1}
+];
+const DEF_CONTRACTORS=['Sunway M&E','Tiong Seng Civil','Rotary Engineering','Chevron Facilities'];
+const _dT=new Date();const _dIso=d=>d.toISOString().slice(0,10);const _dAdd=n=>{const d=new Date(_dT);d.setDate(d.getDate()+n);return _dIso(d);};
+const _DEF_SEED=[
+  {dis:'em',ref:12,sn:'EM-012',st:'assigned',cls:'Safety Related',b:'Depot Building',loc:'Maintenance Bay 1',lvl:'Bay 1',con:'Sunway M&E',due:-3,reg:2,fix:0,off:'STEL — K. Ong',age:18,desc:'Air compressor guard not secured',prop:'Install fixed mesh guard to BS standard',rem:'Raised at joint safety walk'},
+  {dis:'em',ref:3,sn:'EM-003',st:'submitted',cls:'Major',b:'Depot Building',loc:'Switch Room',con:'Rotary Engineering',due:2,reg:1,fix:2,off:'STEL — M. Lee',age:25,desc:'HV switchgear labels missing',fixNote:'New engraved labels fitted to all panels'},
+  {dis:'em',ref:7,sn:'EM-007',st:'assigned',cls:'Major',b:'Workshop A',loc:'Roof Plant Room',lvl:'Roof',con:'Sunway M&E',due:5,reg:3,fix:0,off:'STEL — K. Ong',age:12,desc:'HVAC noise above specification',prop:'Replace worn supply-fan bearing'},
+  {dis:'em',ref:1,sn:'EM-001',st:'closed',cls:'Minor',b:'Depot Building',loc:'Fuel Point',con:'Chevron Facilities',due:-10,reg:2,fix:2,off:'STEL — A. Raj',age:40,desc:'Fuel dispenser indicator flickering',fixNote:'Replaced dispenser controller card',closedAgo:6},
+  {dis:'em',ref:9,sn:'EM-009',st:'new',cls:'Safety Related',b:'Substation',loc:'Switch Room',con:'',due:null,reg:1,fix:0,off:'STEL — M. Lee',age:2,desc:'Exposed cable tray edge at low level'},
+  {dis:'em',ref:5,sn:'EM-005',st:'info',cls:'Minor',b:'Admin Block',loc:'L2 Corridor',lvl:'Level 2',con:'Sunway M&E',due:1,reg:1,fix:0,off:'STEL — K. Ong',age:9,desc:'Emergency light test switch faulty',rem:'Contractor asked which spec to match'},
+  {dis:'em',ref:14,sn:'EM-014',st:'awaiting',cls:'Improvement',b:'Depot Building',loc:'Maintenance Bay 3',lvl:'Bay 3',con:'Rotary Engineering',due:null,reg:2,fix:1,off:'STEL — A. Raj',age:30,desc:'Add isolation-valve labelling scheme',fixNote:'Labels added per proposed scheme'},
+  {dis:'em',ref:11,sn:'EM-011',st:'returned',cls:'Major',b:'Workshop A',loc:'Yard',con:'Sunway M&E',due:3,reg:2,fix:1,off:'STEL — M. Lee',age:22,desc:'Compressor drain line not terminated to drain',fixNote:'Rerouted condensate drain',rem:'STEL returned: fall still insufficient',rework:true},
+  {dis:'em',ref:2,sn:'EM-002',st:'closed',cls:'Improvement',b:'Admin Block',loc:'Switch Room',con:'Chevron Facilities',due:-20,reg:1,fix:1,off:'STEL — A. Raj',age:55,desc:'DB schedule not laminated',fixNote:'Laminated schedules installed',closedAgo:12},
+  {dis:'em',ref:6,sn:'EM-006',st:'assigned',cls:'Minor',b:'Depot Building',loc:'Switch Room',con:'Rotary Engineering',due:8,reg:1,fix:0,off:'STEL — M. Lee',age:5,desc:'Spare MCB ways not labelled'},
+  {dis:'em',ref:8,sn:'EM-008',st:'closed',cls:'Major',b:'Workshop A',loc:'Roof Plant Room',lvl:'Roof',con:'Sunway M&E',due:-25,reg:2,fix:2,off:'STEL — A. Raj',age:60,desc:'Exhaust fan excessive vibration',fixNote:'Fan balanced and anti-vib mounts replaced',closedAgo:15},
+  {dis:'em',ref:4,sn:'EM-004',st:'assigned',cls:'Major',b:'Substation',loc:'Switch Room',con:'Rotary Engineering',due:-2,reg:2,fix:0,off:'STEL — M. Lee',age:16,desc:'Earthing bond missing at panel',prop:'Install bonding conductor to spec'},
+  {dis:'em',ref:10,sn:'EM-010',st:'submitted',cls:'Minor',b:'Admin Block',loc:'L2 Corridor',lvl:'Level 2',con:'Chevron Facilities',due:5,reg:1,fix:1,off:'STEL — K. Ong',age:13,desc:'Aircon condensate dripping at FCU',fixNote:'Cleared condensate drain blockage'},
+  {dis:'civil',ref:4,sn:'CV-004',st:'assigned',cls:'Major',b:'Depot Building',loc:'Yard',con:'Tiong Seng Civil',due:-1,reg:2,fix:0,off:'STEL — K. Ong',age:15,desc:'Drainage grating level mismatch',prop:'Re-lay grating to finished level'},
+  {dis:'civil',ref:1,sn:'CV-001',st:'submitted',cls:'Minor',b:'Depot Building',loc:'Maintenance Bay 1',lvl:'Bay 1',con:'Tiong Seng Civil',due:4,reg:1,fix:2,off:'STEL — A. Raj',age:20,desc:'Hairline crack to apron slab',fixNote:'Routed and sealed with approved sealant'},
+  {dis:'civil',ref:8,sn:'CV-008',st:'new',cls:'Minor',b:'Admin Block',loc:'L2 Corridor',lvl:'Level 2',con:'',due:null,reg:1,fix:0,off:'STEL — M. Lee',age:3,desc:'Floor tile lippage at corridor'},
+  {dis:'civil',ref:6,sn:'CV-006',st:'assigned',cls:'Improvement',b:'Workshop A',loc:'Roof Plant Room',lvl:'Roof',con:'Tiong Seng Civil',due:7,reg:0,fix:0,off:'STEL — K. Ong',age:6,desc:'Add fall-arrest anchor points on roof',prop:'Install certified anchor points'},
+  {dis:'civil',ref:2,sn:'CV-002',st:'closed',cls:'Minor',b:'Depot Building',loc:'Fuel Point',con:'Tiong Seng Civil',due:-14,reg:2,fix:2,off:'STEL — A. Raj',age:48,desc:'Paint touch-up, depot north wall',fixNote:'Repainted affected area',closedAgo:9},
+  {dis:'civil',ref:10,sn:'CV-010',st:'awaiting',cls:'Minor',b:'Depot Building',loc:'Yard',con:'Tiong Seng Civil',due:null,reg:1,fix:1,off:'STEL — M. Lee',age:28,desc:'Kerb damaged at vehicle entrance',fixNote:'Kerb recast to profile'},
+  {dis:'civil',ref:3,sn:'CV-003',st:'assigned',cls:'Safety Related',b:'Depot Building',loc:'Maintenance Bay 3',lvl:'Bay 3',con:'Tiong Seng Civil',due:2,reg:2,fix:0,off:'STEL — K. Ong',age:11,desc:'Guardrail gap exceeds 100mm at pit edge',prop:'Add intermediate rail'},
+  {dis:'civil',ref:7,sn:'CV-007',st:'info',cls:'Minor',b:'Admin Block',loc:'Switch Room',con:'Tiong Seng Civil',due:1,reg:1,fix:0,off:'STEL — A. Raj',age:8,desc:'Door closer leaking oil',rem:'Awaiting model confirmation'},
+  {dis:'civil',ref:9,sn:'CV-009',st:'returned',cls:'Major',b:'Workshop A',loc:'Yard',con:'Tiong Seng Civil',due:3,reg:2,fix:1,off:'STEL — M. Lee',age:19,desc:'Floor hardener finish inconsistent',fixNote:'Re-applied one coat',rem:'STEL: appearance still patchy',rework:true},
+  {dis:'civil',ref:5,sn:'CV-005',st:'submitted',cls:'Improvement',b:'Depot Building',loc:'Maintenance Bay 1',lvl:'Bay 1',con:'Tiong Seng Civil',due:6,reg:1,fix:1,off:'STEL — K. Ong',age:14,desc:'Provide additional floor drain',fixNote:'Additional drain installed'},
+  {dis:'civil',ref:11,sn:'CV-011',st:'new',cls:'Improvement',b:'Admin Block',loc:'L2 Corridor',lvl:'Level 2',con:'',due:null,reg:0,fix:0,off:'STEL — K. Ong',age:1,desc:'Add signage for assembly area'},
+  {dis:'civil',ref:12,sn:'CV-012',st:'awaiting',cls:'Minor',b:'Depot Building',loc:'Fuel Point',con:'Tiong Seng Civil',due:null,reg:1,fix:1,off:'STEL — A. Raj',age:26,desc:'Bollard paint peeling',fixNote:'Bollards repainted'},
+  {dis:'civil',ref:13,sn:'CV-013',st:'assigned',cls:'Minor',b:'Workshop A',loc:'Yard',con:'Tiong Seng Civil',due:9,reg:1,fix:0,off:'STEL — M. Lee',age:4,desc:'Expansion joint sealant missing'}
+];
+const DEFECTS=_DEF_SEED.map((s,i)=>{
+  const prefix=s.dis==='civil'?'C':'E';const stage=s.st;const owner=stageById[stage].owner;const closed=stage==='closed';
+  const dueDate=s.due!=null?_dAdd(s.due):'';
+  const overdue=!!dueDate&&['assigned','info'].includes(stage)&&dueDate<_dIso(_dT);
+  const daysOverdue=overdue?Math.round((new Date(_dIso(_dT))-new Date(dueDate))/864e5):0;
+  return {id:'DEF'+i,ref:s.ref,refLabel:prefix+s.ref,discipline:s.dis,disciplineLabel:s.dis==='civil'?'Civil':'E&M',
+    sn:s.sn,stage,classification:s.cls,location:s.loc,building:s.b,level:s.lvl||'',description:s.desc,
+    contractorName:stage==='new'?'':(s.con||''),dueDate,overdue,daysOverdue,ageDays:s.age,
+    nRegister:s.reg||0,nFix:s.fix||0,officer:s.off,inspDate:_dAdd(-s.age),proposed:s.prop||'',fixNote:s.fixNote||'',
+    remark:s.rem||'',rework:!!s.rework,owner,open:!closed,closedOn:closed?_dAdd(-(s.closedAgo||6)):''};
+});
+const defState={q:'',_disc:'all',stage:[],cls:[],contractor:[],building:[],location:[],officer:[],due:'',photo:'',from:'',to:'',overdue:false,rework:false,mine:false,
+  view:'table',sort:{id:'ref',dir:1},page:1,pageSize:25,cols:DEF_COLUMNS.filter(c=>c.def).map(c=>c.id)};
+const roleOwner=()=>({lta:'lta',contractor:'contractor',operator:'stel'}[role()]);
+function defIsMine(r){const o=stageById[r.stage].owner;return !!o&&o===roleOwner();}
+const SIGNATORIES = [
+  {org:"LTA", pos:"Raised by"},{org:"LTA", pos:"Recommended by"},{org:"LTA", pos:"Issued to Operator by"},
+  {org:"Operator", pos:"Recommended by"},{org:"Operator", pos:"Transfer accepted by"}
+];
+const ACTIONS = {
+  lta:[
+    {t:"Review Fire Hydrant Manual (OM-002) R02", sub:"Operator raised comments · Fire Protection", due:"Due in 2 days", pri:"med", ref:"OM-002"},
+    {t:"Authorise external release — QA/QC Certificate (QA-001)", sub:"Classification approved · release decision required", due:"Pending", pri:"med", ref:"QA-001"},
+    {t:"As-built drawing review overdue (AB-001)", sub:"Operator holding review · escalate", due:"Overdue", pri:"high", ref:"AB-001"},
+    {t:"Accept revision — Air Compressor O&M R03 (OM-001)", sub:"1 unresolved Operator comment on p.12", due:"Blocked", pri:"high", ref:"OM-001"},
+    {t:"Formal acceptance — Contract T301 (TCCC-T301)", sub:"Blocked by mandatory gate (defect E12)", due:"Blocked", pri:"high", ref:null}
+  ],
+  contractor:[
+    {t:"Resubmit Architectural Drawings (AB-001)", sub:"Returned for revision R04 · Depot Building", due:"Overdue", pri:"high", ref:"AB-001"},
+    {t:"Respond to comment — Air Compressor O&M R03", sub:"Operator p.12: preventive maintenance interval", due:"Due in 1 day", pri:"high", ref:"OM-001"},
+    {t:"Submit Mechanical System Manual (OM-003)", sub:"Required deliverable not yet submitted · HVAC", due:"Overdue", pri:"high", ref:"OM-003"},
+    {t:"Resolve safety-critical defect E12", sub:"Air compressor guard · blocking handover", due:"Overdue", pri:"high", ref:null},
+    {t:"Classify SCADA Software Licence (SL-001)", sub:"Draft awaiting submission", due:"—", pri:"low", ref:"SL-001"}
+  ],
+  operator:[
+    {t:"Review Fire Hydrant Manual (OM-002) R02", sub:"Technical content review · Fire Protection", due:"Due in 2 days", pri:"med", ref:"OM-002"},
+    {t:"Complete as-built drawing review (AB-001)", sub:"Architectural Drawings R04 · overdue", due:"Overdue", pri:"high", ref:"AB-001"},
+    {t:"Review Spares Provision List (SP-001)", sub:"Depot M&E spares", due:"Due in 5 days", pri:"low", ref:"SP-001"},
+    {t:"Review As-built Drainage Drawings (AB-002)", sub:"Drainage · technical review", due:"Due in 3 days", pri:"med", ref:"AB-002"}
+  ]
+};
+const COMMENTS = {
+  "OM-001":[
+    {who:"Operator — T. Lim", loc:"Page 12 of 48", meta:"2 days ago", body:"Please clarify the preventive maintenance interval. The table lists 3 months but section 4.2 says 6 months.", state:"open", shared:true},
+    {who:"LTA — Review", loc:"Page 18 of 48", meta:"4 days ago", body:"Updated equipment reference verified against as-built schedule.", state:"resolved", shared:true},
+    {who:"LTA — internal", loc:"Page 12 of 48", meta:"2 days ago", body:"Internal: confirm interval against supplier datasheet before accepting this revision.", state:"open", shared:false, internal:true}
+  ]
+};
+const ROLE_META = {
+  lta:{name:"Iniya S.", role:"LTA Project Manager", av:"IS"},
+  contractor:{name:"R. Menon", role:"Contractor — Site Lead", av:"RM"},
+  operator:{name:"T. Lim", role:"Operator — Handover Rep", av:"TL"}
+};
+// Access accounts — created and scoped BY CONTRACT NUMBER
+let ACCOUNTS = [
+  {contract:"T301", name:"Iniya S.", org:"LTA", role:"Project Manager", access:"Full (designated officer)", status:"Active"},
+  {contract:"T301", name:"R. Menon", org:"Contractor", role:"Site Lead", access:"Own scope — submit & respond", status:"Active"},
+  {contract:"T301", name:"T. Lim", org:"Operator", role:"Handover Rep", access:"Assigned scope — review", status:"Active"},
+  {contract:"T301", name:"A. Rahman", org:"Contractor", role:"Document Controller", access:"Own scope — submit only", status:"Active"},
+  {contract:"T302", name:"J. Koh", org:"LTA", role:"E&M Engineer", access:"Full", status:"Active"},
+  {contract:"T302", name:"S. Devi", org:"Operator", role:"Systems Rep", access:"Assigned scope — review", status:"Invited"},
+  {contract:"T303", name:"M. Tan", org:"LTA", role:"Civil Engineer", access:"Full", status:"Invited"}
+];
+
+/* ---------------- Helpers ---------------- */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const chipFor=(type,label)=>`<span class="chip c-${type}"><span class="cd"></span>${label}</span>`;
+const stChip=d=>{const map={"Accepted":"ok","Under review":"info","Resubmit":"bad","Submitted":"warn","Missing":"bad","Draft":"draft"};return chipFor(map[d.status]||"muted",d.status)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function role(){return document.body.dataset.role}
+
+/* ---------------- Views ---------------- */
+function renderOverview(){
+  const r=PKG.readiness;
+  const circ=2*Math.PI*66, off=circ*(1-r/100);
+  const gateIcon={ok:["#1f7a4d","✓"],bad:["#b42318","✕"],pending:["#9a6300","•"]};
+  const catRows=CATS.map(c=>{
+    let right, bar="";
+    if(c.p===null){right=`<span class="muted" style="font-size:11.5px">${c.s}</span>`;}
+    else{const cls=c.p>=100?"b-ok":(c.s==="BLOCKING"?"b-bad":(c.p<80?"b-warn":""));
+      bar=`<div class="pbar ${cls}"><i style="width:${c.p}%"></i></div>`;right=`<span class="pv">${c.p}%</span>`;}
+    return `<div class="catrow"><div class="cn">${c.c} ${c.n}<small>${c.s}</small></div>${bar||'<div></div>'}${right}</div>`;
+  }).join("");
+  const constraints=CONSTRAINTS.map(x=>`
+    <div class="action-item pri-high" style="cursor:default">
+      <div class="amark"></div>
+      <div class="atext"><div class="at">${x.t} ${chipFor('muted',x.cat)}</div><div class="asub">${x.d}</div></div>
+      <div class="adue">${chipFor('bad','Owner: '+x.owner)}</div>
+    </div>`).join("");
+  $("#view-overview").innerHTML=`
+    <div class="page-head">
+      <div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc} · one TCCC per contract</div>
+      <h1 id="greeting">Good afternoon, Iniya</h1>
+      <p>Here is what needs your attention on <b>${PKG.name}</b> today.</p></div>
+      <div style="display:flex;gap:9px">
+        <button class="btn" onclick="go('documents')">Open document register</button>
+        <button class="btn primary" onclick="alert('Prototype — would open the live handover review meeting mode with all parties.')">Start handover review</button>
+      </div>
+    </div>
+    <div class="alert-blocked"><span class="x">!</span>
+      <span><b>Not ready for handover.</b> 1 of 4 mandatory gates is blocked — a safety-critical outstanding defect (E12) must be resolved before acceptance, regardless of the ${r}% document completion.</span>
+    </div>
+    <div class="card hero" style="margin-bottom:16px">
+      <div class="ring-side">
+        <div class="ring">
+          <svg width="148" height="148"><circle cx="74" cy="74" r="66" stroke="rgba(255,255,255,.15)" stroke-width="12" fill="none"/>
+          <circle cx="74" cy="74" r="66" stroke="#43c0b4" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/></svg>
+          <div class="rtext"><b>${r}%</b><span>Documents</span></div>
+        </div>
+        <div class="rcap">${PKG.applicable}<br>Target handover in <b style="color:#fff">${PKG.target}</b></div>
+      </div>
+      <div class="gates">
+        <h3>Mandatory handover gates</h3>
+        <div class="sub">A percentage score never overrides a mandatory blocking condition. ${PKG.gatesMet} of ${PKG.gatesTotal} gates met.</div>
+        ${GATES.map(g=>{const gi=gateIcon[g.state];const ch=g.state==='ok'?chipFor('ok','Met'):(g.state==='bad'?chipFor('bad','Blocked'):chipFor('warn','Pending'));
+          return `<div class="gate"><div class="gi" style="background:${gi[0]}">${gi[1]}</div><div><div class="gt">${g.t}</div><div class="gm">${g.m}</div></div><div class="right">${ch}</div></div>`}).join("")}
+      </div>
+    </div>
+    <div class="tiles" style="margin-bottom:16px">
+      <div class="tile"><div class="k">Required documents</div><div class="v">${PKG.required}</div></div>
+      <div class="tile accent-ok"><div class="k">Accepted</div><div class="v">${PKG.accepted}</div></div>
+      <div class="tile accent-warn"><div class="k">Under review</div><div class="v">${PKG.review}</div></div>
+      <div class="tile accent-bad"><div class="k">Missing / resubmit</div><div class="v">${PKG.missing}</div></div>
+      <div class="tile"><div class="k">Critical constraints</div><div class="v accent-bad" style="color:var(--bad)">3</div></div>
+    </div>
+    <div class="card" style="margin-bottom:16px"><div class="cb">
+      <div class="qlist">
+        <div class="q"><span class="qn">Q1</span><div><b>Are we ready for handover?</b> No — one mandatory gate blocked.</div></div>
+        <div class="q"><span class="qn">Q2</span><div><b>What is preventing handover?</b> Safety defect E12, missing O&M (OM-003), overdue as-built review.</div></div>
+        <div class="q"><span class="qn">Q3</span><div><b>Who is holding each item?</b> Contractor (2), Operator (1).</div></div>
+        <div class="q"><span class="qn">Q4</span><div><b>What needs my attention today?</b> <a onclick="go('actions')">5 actions, 3 overdue →</a></div></div>
+        <div class="q"><span class="qn">Q5</span><div><b>Can we meet the planned date?</b> At risk — ${PKG.target} to target, 3 blockers open.</div></div>
+      </div>
+    </div></div>
+    <div class="two">
+      <div class="card"><div class="ch"><h3>TCCC readiness by category</h3><a class="link" onclick="go('packages')">All contracts →</a></div>
+        <div class="cb" style="padding-top:8px">${catRows}
+        <div class="flag">⚑ <span>Software licence attachment is labelled <b>B10</b> on certificate p.11 but <b>B11</b> in the main index. Using B11 as master — flagged for template-owner confirmation (not silently altered).</span></div>
+        </div></div>
+      <div class="card"><div class="ch"><h3>Critical constraints</h3><span class="chip c-bad"><span class="cd"></span>3 blocking readiness</span></div>
+        <div style="padding:4px 0">${constraints}</div></div>
+    </div>`;
+}
+
+function renderActions(){
+  const list=ACTIONS[role()]||[];
+  const items=list.map(a=>`
+    <div class="action-item pri-${a.pri}" onclick="${a.ref?`openReview('${a.ref}')`:`alert('Prototype — would open this item.')`}">
+      <div class="amark"></div>
+      <div class="atext"><div class="at">${a.t}</div><div class="asub">${a.sub}</div></div>
+      <div class="adue">${a.due==='Overdue'||a.due==='Blocked'?chipFor('bad',a.due):`<span class="muted">${a.due}</span>`}</div>
+    </div>`).join("");
+  $("#view-actions").innerHTML=`
+    <div class="page-head"><div><div class="crumb">${ROLE_META[role()].role} · Contract ${PKG.contract}</div><h1>My Actions</h1>
+    <p>Everything waiting on you across ${PKG.tccc}. Each item has one clearly identified next-action owner.</p></div></div>
+    <div class="card"><div class="ch"><h3>${list.length} open items</h3>
+    <span class="muted" style="font-size:12px">${list.filter(a=>a.due==='Overdue').length} overdue</span></div>
+    <div>${items||'<div class="empty"><h3>Nothing waiting on you</h3><p>All your actions on this package are complete.</p></div>'}</div></div>`;
+}
+
+function renderPackages(){
+  $("#view-packages").innerHTML=`
+    <div class="page-head"><div><div class="crumb">EWL Rail Depot programme</div><h1>Contracts &amp; TCCC</h1>
+    <p>Each contract has exactly one TCCC package. The contract number is its unique key — used for the certificate and for user access.</p></div>
+    <button class="btn primary" onclick="alert('Prototype — would register a new contract and open its single TCCC package (scope, target date, stakeholders, applicable categories).')">+ New contract</button></div>
+    <div class="three">
+    ${CONTRACTS.map(p=>`
+      <div class="card"><div class="cb">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div><span class="ref">Contract ${p.contract}</span></div>${chipFor(p.statusType,p.status)}
+        </div>
+        <h3 style="margin:11px 0 2px;font-size:15px">${p.name}</h3>
+        <div class="muted" style="font-size:11.5px;margin-bottom:8px">TCCC package: <b style="color:var(--ink-2)">${p.tccc}</b></div>
+        <p class="muted" style="font-size:12.5px;margin:0 0 14px">${p.scope}</p>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+          <div class="pbar ${p.readiness<50?'b-warn':''}" style="flex:1"><i style="width:${p.readiness}%"></i></div>
+          <b style="font-size:13px">${p.readiness}%</b>
+        </div>
+        <div class="muted" style="font-size:12px">Target: ${p.target}</div>
+        <button class="btn sm" style="margin-top:13px;width:100%" onclick="${p.contract==='T301'?"go('overview')":"alert('Prototype — would open Contract '+'"+p.contract+"'+' command centre.')"}">Open command centre</button>
+      </div></div>`).join("")}
+    </div>
+    <div class="flag" style="margin-top:14px">▣ <span>One contract → one TCCC package → the standard B1–B14 categories. The contract number (e.g. <b>T301</b>) is unique and is the key for documents, readiness and user access accounts.</span></div>`;
+}
+
+let docFilter={q:"",status:"",cat:""};
+function renderDocuments(){
+  const cats=[...new Set(DOCS.map(d=>d.cat))].sort();
+  const statuses=["Accepted","Under review","Resubmit","Submitted","Missing","Draft"];
+  const rows=DOCS.filter(d=>{
+    const q=docFilter.q.toLowerCase();
+    const match=!q||`${d.ref} ${d.title} ${d.sys} ${d.cat} ${d.tr}`.toLowerCase().includes(q);
+    return match&&(!docFilter.status||d.status===docFilter.status)&&(!docFilter.cat||d.cat===docFilter.cat);
+  });
+  const body=rows.map(d=>`
+    <tr onclick="openReview('${d.ref}')">
+      <td><span class="ref">${d.ref}</span></td>
+      <td><div class="docname">${d.title}</div></td>
+      <td>${chipFor('muted',d.cat)}</td>
+      <td class="sysname">${d.sys}</td>
+      <td style="font-family:var(--mono);font-size:11.5px">${d.rev}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--ink-3)">${d.tr}</td>
+      <td>${stChip(d)}</td>
+      <td class="${d.overdue?'owner-overdue':''}">${d.owner} · ${d.due}</td>
+    </tr>`).join("");
+  $("#view-documents").innerHTML=`
+    <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc} · Document register</div><h1>Documents</h1>
+    <p>The heart of Rectify — every handover document, its revision, classification and next action. Click a row to review.</p></div>
+    <div style="display:flex;gap:9px"><button class="btn" onclick="alert('Prototype — bulk drag-and-drop upload with Excel register import and smart category matching.')">⬆ Bulk upload</button></div></div>
+    <div class="filterbar">
+      <div class="fsearch-wrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+      <input class="fsearch" id="docSearch" placeholder="Search register…" value="${esc(docFilter.q)}"></div>
+      <select id="docStatus"><option value="">All statuses</option>${statuses.map(s=>`<option ${docFilter.status===s?'selected':''}>${s}</option>`).join("")}</select>
+      <select id="docCat"><option value="">All categories</option>${cats.map(c=>`<option ${docFilter.cat===c?'selected':''}>${c}</option>`).join("")}</select>
+      <button class="btn sm" onclick="alert('Prototype — saved views: My reviews, Overdue, Awaiting release, Missing.')">★ Saved views</button>
+      <span class="fcount">${rows.length} of ${DOCS.length} documents</span>
+    </div>
+    <div class="card"><div class="tbl-wrap"><table class="tbl rows">
+      <thead><tr><th>Ref</th><th>Document</th><th>Cat</th><th>System</th><th>Rev</th><th>Transmittal</th><th>Status</th><th>Next action</th></tr></thead>
+      <tbody>${body||'<tr><td colspan="8"><div class="empty"><h3>No documents match</h3><p>Try clearing the filters.</p></div></td></tr>'}</tbody>
+    </table></div></div>`;
+  $("#docSearch").addEventListener("input",e=>{docFilter.q=e.target.value;const p=e.target.selectionStart;renderDocuments();const el=$("#docSearch");el.focus();el.setSelectionRange(p,p)});
+  $("#docStatus").addEventListener("change",e=>{docFilter.status=e.target.value;renderDocuments()});
+  $("#docCat").addEventListener("change",e=>{docFilter.cat=e.target.value;renderDocuments()});
+}
+
+function renderSystems(){
+  $("#view-systems").innerHTML=`
+    <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc}</div><h1>Systems &amp; Assets</h1>
+    <p>A master register linking each system to all its requirements — one asset, many TCCC categories, no duplicated documents.</p></div></div>
+    <div class="card"><div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th style="width:170px">System / asset</th><th>Linked requirements</th><th>Open items</th><th style="width:130px">Handover-ready?</th></tr></thead>
+    <tbody>${SYSTEMS.map(s=>`
+      <tr><td><b>${s.n}</b></td>
+      <td><div class="linkpills">${s.links.map(l=>`<span class="lp">${l}</span>`).join("")}</div></td>
+      <td class="${s.ready?'muted':''}" style="${s.ready?'':'color:var(--bad);font-weight:600'}">${s.open}</td>
+      <td>${s.ready?chipFor('ok','Ready'):chipFor('bad','Not ready')}</td></tr>`).join("")}</tbody>
+    </table></div></div>
+    <div class="flag" style="margin-top:14px">⬡ <span>"Is the Air Compressor system ready for handover?" → relational model links the same asset to its O&M manuals, drawings, testing records, certificates and outstanding defects without duplicating documents.</span></div>`;
+}
+
+/* ---------- Defects: filtering, sorting, interface (ported from original Rectify) ---------- */
+function defScoped(){return DEFECTS.filter(r=>!defState._disc||defState._disc==='all'||r.discipline===defState._disc);}
+function defFacetOptions(list,fc){const m=new Map();list.forEach(r=>{const k=fc.get(r);m.set(k,(m.get(k)||0)+1);});let keys=[...m.keys()];if(fc.order)keys.sort((a,b)=>fc.order.indexOf(a)-fc.order.indexOf(b));else keys.sort((a,b)=>String(a).localeCompare(String(b)));return keys.map(k=>({v:k,label:fc.name(k),n:m.get(k)}));}
+function defHay(r){return [r.refLabel,r.disciplineLabel,r.sn,r.description,r.location,r.building,r.level,r.officer,r.proposed,r.contractorName,r.remark,r.fixNote].join(' ').toLowerCase();}
+function defApply(list){const f=defState;const terms=f.q.trim()?f.q.trim().toLowerCase().split(/\s+/):[];const sel={stage:f.stage,cls:f.cls,contractor:f.contractor,building:f.building,location:f.location,officer:f.officer};
+  return list.filter(r=>{
+    for(const fc of DEF_FACETS){const s=sel[fc.id];if(s.length&&!s.includes(fc.get(r)))return false;}
+    if(f.overdue&&!r.overdue)return false;
+    if(f.due==='overdue'&&!r.overdue)return false;
+    if(f.due==='week'&&!(r.open&&!r.overdue&&r.dueDate&&r.dueDate<=_dAdd(7)))return false;
+    if(f.due==='none'&&!(r.open&&!r.dueDate))return false;
+    if(f.due==='set'&&!r.dueDate)return false;
+    if(f.rework&&!(r.open&&r.rework))return false;
+    if(f.mine&&!defIsMine(r))return false;
+    if(f.photo==='none'&&(r.nRegister+r.nFix))return false;
+    if(f.photo==='fix'&&!r.nFix)return false;
+    if(f.photo==='nofix'&&r.nFix)return false;
+    if(f.from&&r.inspDate<f.from)return false;
+    if(f.to&&r.inspDate>f.to)return false;
+    for(const t of terms)if(!defHay(r).includes(t))return false;
+    return true;
+  });}
+const _DEF_NUM=new Set(['ref','age','overdueBy','classification','stage']);
+function defSortVal(r,id){switch(id){
+  case 'ref':return (r.discipline==='civil'?0:1e6)+r.ref;
+  case 'due':return r.dueDate||'9999';
+  case 'age':return r.ageDays;
+  case 'overdueBy':return r.overdue?r.daysOverdue:-1;
+  case 'classification':return CLASSES.findIndex(c=>c.id===r.classification);
+  case 'stage':return STAGES.findIndex(s=>s.id===r.stage);
+  case 'location':return (r.location||'').toLowerCase();
+  case 'building':return (r.building||'').toLowerCase();
+  case 'contractor':return (r.contractorName||'').toLowerCase();
+  default:{const c=DEF_COLUMNS.find(c=>c.id===id);return c?String(c.text(r)).toLowerCase():'';}}}
+function defSorted(list){const {id,dir}=defState.sort;const num=_DEF_NUM.has(id);return list.slice().sort((a,b)=>{const x=defSortVal(a,id),y=defSortVal(b,id);let r;if(num)r=(x||0)-(y||0);else r=x<y?-1:x>y?1:0;if(r)return r*dir;return ((a.discipline==='civil'?0:1e6)+a.ref)-((b.discipline==='civil'?0:1e6)+b.ref);});}
+function defCurrent(){return defSorted(defApply(defScoped()));}
+function defFilterCount(){const f=defState;let n=0;['stage','cls','contractor','building','location','officer'].forEach(k=>n+=f[k].length);['overdue','rework'].forEach(k=>f[k]&&n++);if(f.photo)n++;if(f.due)n++;if(f.from||f.to)n++;if(f.q.trim())n++;return n;}
+function defResetFilters(){Object.assign(defState,{q:'',stage:[],cls:[],contractor:[],building:[],location:[],officer:[],due:'',photo:'',from:'',to:'',overdue:false,rework:false,mine:false});}
+function defChipList(){const f=defState;const out=[];if(f.q.trim())out.push({k:'q',label:'Search: '+f.q.trim()});if(f.mine)out.push({k:'mine',label:'Needs my action'});if(f.overdue)out.push({k:'overdue',label:'Overdue'});if(f.rework)out.push({k:'rework',label:'Rework'});DEF_FACETS.forEach(fc=>{if(fc.id==='stage'&&f.stage.length===1)return;(f[fc.id]||[]).forEach(v=>out.push({k:fc.id,v,label:fc.label+': '+fc.name(v)}));});if(f.photo)out.push({k:'photo',label:PHOTO_OPTIONS[f.photo]});if(f.due)out.push({k:'due',label:'Target: '+DUE_OPTIONS[f.due]});if(f.from||f.to)out.push({k:'date',label:'Inspected '+(f.from||'…')+' – '+(f.to||'…')});return out;}
+function defClearChip(k,v){const f=defState;if(k==='q')f.q='';else if(k==='mine')f.mine=false;else if(k==='overdue')f.overdue=false;else if(k==='rework')f.rework=false;else if(k==='photo'||k==='due')f[k]='';else if(k==='date')f.from=f.to='';else if(Array.isArray(f[k]))f[k]=f[k].filter(x=>x!==v);}
+
+function renderDefects(){
+  const f=defState;const root=$("#view-defects");const scoped=defScoped();
+  const sk=f.stage;f.stage=[];const stageBase=defApply(scoped);f.stage=sk;
+  const sCount=id=>stageBase.filter(r=>r.stage===id).length;
+  const stageVal=f.stage.length===1?f.stage[0]:'all';
+  const nF=defFilterCount();const mineN=scoped.filter(defIsMine).length;
+  const barFacets=['cls','contractor','building','location'].map(id=>DEF_FACETS.find(fc=>fc.id===id));
+  const facetSelHTML=fc=>{const keep=f[fc.id];f[fc.id]=[];const list=defApply(scoped);f[fc.id]=keep;const opts=defFacetOptions(list,fc);const val=f[fc.id].length===1?f[fc.id][0]:f[fc.id].length>1?'__multi':'';const pl={cls:'classifications',contractor:'contractors',building:'buildings',location:'locations'};
+    return `<label class="fb-item ${val?'on':''}"><span>${esc(fc.label)}</span><select data-facet="${fc.id}"><option value="">All ${pl[fc.id]}</option>${val==='__multi'?`<option value="__multi" selected>${f[fc.id].length} selected</option>`:''}${opts.map(o=>`<option value="${esc(o.v)}" ${o.v===val?'selected':''}>${esc(o.label)} (${o.n})</option>`).join('')}</select></label>`;};
+  const chips=defChipList();
+  root.innerHTML=`
+    <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc} · B8 Outstanding Works</div><h1>Defects</h1><p class="muted" style="font-size:13px" id="defCount"></p></div>
+      <div class="seg" id="defDisc"><button class="${f._disc==='all'?'on':''}" data-dc="all">All</button><button class="${f._disc==='civil'?'on':''}" data-dc="civil">Civil</button><button class="${f._disc==='em'?'on':''}" data-dc="em">E&amp;M</button></div></div>
+    <div class="dtoolbar">
+      <label class="dsearch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="defQ" type="search" placeholder="Search description, location, ref, S/N…" value="${esc(f.q)}"><kbd>/</kbd></label>
+      <button class="btn ${f.mine?'on-toggle':''}" id="defMine">${UICHK} Needs my action <em class="badge2">${mineN}</em></button>
+      <button class="btn" id="defFiltersBtn">Filters${nF?` <em class="badge2">${nF}</em>`:''}</button>
+      <div class="seg" id="defView"><button class="${f.view==='table'?'on':''}" data-dv="table">Table</button><button class="${f.view==='board'?'on':''}" data-dv="board">Board</button></div>
+      <button class="btn" id="defColsBtn" ${f.view==='board'?'style="display:none"':''}>Columns</button>
+      <button class="btn" id="defExportBtn">Export</button>
+    </div>
+    <div class="dfbar"><div class="fb-filters">${barFacets.map(facetSelHTML).join('')}
+      <label class="fb-item ${f.due?'on':''}"><span>Target date</span><select id="defDue"><option value="">Any target date</option>${Object.keys(DUE_OPTIONS).map(k=>`<option value="${k}" ${f.due===k?'selected':''}>${DUE_OPTIONS[k]}</option>`).join('')}</select></label>
+      <label class="fb-item fb-check ${f.rework?'on':''}"><input type="checkbox" id="defRework" ${f.rework?'checked':''}><span>Rework only</span></label>
+      <button class="fb-more" id="defMore">More filters…</button>${nF?`<button class="fb-reset" id="defReset">Reset all</button>`:''}</div>
+      <div class="fb-sorts"><label class="fb-item"><span>Sort by</span><select id="defSort">${DEF_SORTS.map(c=>`<option value="${c.key}" ${f.sort.id===c.id&&f.sort.dir===c.dir?'selected':''}>${esc(c.label)}</option>`).join('')}</select></label><button class="fb-dir" id="defDir" title="Reverse the order">⇅</button></div></div>
+    <div class="dstage"><div class="seg-tabs" id="defStageTabs"><button class="${stageVal==='all'?'on':''}" data-st="all">All <em>${stageBase.length}</em></button>${STAGES.map(s=>`<button class="${stageVal===s.id?'on':''}" data-st="${s.id}">${s.short} <em>${sCount(s.id)}</em></button>`).join('')}</div></div>
+    ${chips.length?`<div class="dchips" id="defChipsRow">${chips.map(c=>`<button class="dchip" data-k="${c.k}" data-v="${esc(c.v||'')}">${esc(c.label)} ✕</button>`).join('')}${chips.length>1?`<button class="dchip clear" data-k="__all">Clear all</button>`:''}</div>`:''}
+    <div id="defResults"></div>`;
+  const reDraw=()=>{f.page=1;renderDefects();};
+  $("#defDisc").onclick=e=>{const b=e.target.closest('button[data-dc]');if(b){f._disc=b.dataset.dc;reDraw();}};
+  const q=$("#defQ");q.oninput=()=>{f.q=q.value;f.page=1;paintDefResults();updateDefCount();};
+  $("#defMine").onclick=()=>{f.mine=!f.mine;reDraw();};
+  $("#defFiltersBtn").onclick=defFilterSheet;$("#defMore").onclick=defFilterSheet;
+  $("#defView").onclick=e=>{const b=e.target.closest('button[data-dv]');if(b){f.view=b.dataset.dv;reDraw();}};
+  $("#defColsBtn").onclick=defColumnsSheet;$("#defExportBtn").onclick=defExportMenu;
+  const rst=$("#defReset");if(rst)rst.onclick=()=>{defResetFilters();reDraw();};
+  $("#defStageTabs").onclick=e=>{const b=e.target.closest('button[data-st]');if(b){f.stage=b.dataset.st==='all'?[]:[b.dataset.st];reDraw();}};
+  const cr=$("#defChipsRow");if(cr)cr.onclick=e=>{const c=e.target.closest('[data-k]');if(!c)return;if(c.dataset.k==='__all')defResetFilters();else defClearChip(c.dataset.k,c.dataset.v);reDraw();};
+  const bar=$(".dfbar",root);
+  bar.onchange=e=>{const t=e.target;if(t.dataset.facet){if(t.value==='__multi')return;f[t.dataset.facet]=t.value?[t.value]:[];return reDraw();}if(t.id==='defDue'){f.due=t.value;f.overdue=false;return reDraw();}if(t.id==='defRework'){f.rework=t.checked;return reDraw();}if(t.id==='defSort'&&t.value){const c=DEF_SORTS.find(x=>x.key===t.value);f.sort={id:c.id,dir:c.dir};return reDraw();}};
+  $("#defDir").onclick=()=>{f.sort={id:f.sort.id,dir:-f.sort.dir};reDraw();};
+  paintDefResults();updateDefCount();
+}
+const UICHK='✓';
+function updateDefCount(){const el=$("#defCount");if(!el)return;const rows=defCurrent();const inScope=defScoped().length;el.textContent=rows.length===inScope?rows.length+' defects':'Showing '+rows.length+' of '+inScope+' defects';}
+
+const defSel=new Set();
+function defFlags(r){return (r.overdue?`<span class="od">Overdue ${r.daysOverdue} d</span>`:'')+(r.open&&r.rework?`<span class="od rw">Rework</span>`:'');}
+function defCell(c,r){switch(c.id){
+  case 'ref':return `<b class="sn">${esc(r.refLabel)}</b>`;
+  case 'discipline':return `<span class="distag" style="background:${DISCIPLINES.find(d=>d.id===r.discipline).color}">${r.disciplineLabel}</span>`;
+  case 'stage':{const s=stageById[r.stage];return `<span class="stagepill" style="background:${s.color}">${s.label}</span>${defFlags(r)}`;}
+  case 'classification':{const cl=CLASSES.find(c=>c.id===r.classification);return `<span class="clstag" style="background:${cl.color}22;color:${cl.color}">${r.classification}</span>`;}
+  case 'contractor':return r.contractorName?esc(r.contractorName):`<span class="muted">Not assigned</span>`;
+  case 'due':return r.dueDate?`<span class="${r.overdue?'owner-overdue':''}">${esc(r.dueDate)}</span>`:`<span class="muted">–</span>`;
+  case 'photos':return `<span class="muted">${r.nRegister} / ${r.nFix}</span>`;
+  default:{const t=c.text(r);return t?esc(String(t)):`<span class="muted">–</span>`;}}}
+function paintDefResults(){const box=$("#defResults");if(!box)return;const rows=defCurrent();if(!rows.length){box.innerHTML=`<div class="card"><div class="empty"><div class="ei">⌕</div><h3>No defects match</h3><p>Try removing a filter or searching for something else.</p></div></div>`;return;}if(defState.view==='board')defBoard(box,rows);else defTable(box,rows);}
+function defTable(box,rows){const f=defState;const bulk=role()==='lta';const cols=f.cols.map(id=>DEF_COLUMNS.find(c=>c.id===id)).filter(Boolean);const size=f.pageSize===0?rows.length:f.pageSize;const pages=Math.max(1,Math.ceil(rows.length/size));f.page=Math.min(f.page,pages);const slice=rows.slice((f.page-1)*size,f.page*size);
+  box.innerHTML=`<div class="card"><div class="tbl-wrap"><table class="grid-table"><thead><tr>${bulk?`<th class="c-sel-col"><input type="checkbox" id="defSelPage" aria-label="Select page"></th>`:''}${cols.map(c=>`<th class="${f.sort.id===c.id?'sorted':''}${c.num?' num':''}" data-col="${c.id}"><button>${esc(c.label)} ${f.sort.id===c.id?(f.sort.dir>0?'▲':'▼'):''}</button></th>`).join('')}</tr></thead><tbody>${slice.map(r=>`<tr data-id="${r.id}" class="${defIsMine(r)?'mine':''}">${bulk?`<td class="c-sel-col"><input type="checkbox" data-sel="${r.id}" ${defSel.has(r.id)?'checked':''} aria-label="Select ${esc(r.refLabel)}"></td>`:''}${cols.map(c=>`<td class="${c.num?'num':''}">${defCell(c,r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><footer class="table-foot"><span>${(f.page-1)*size+1}–${Math.min(rows.length,f.page*size)} of ${rows.length}</span><div class="pager"><label>Rows <select id="defPgSize">${[25,50,100,0].map(n=>`<option value="${n}" ${n===f.pageSize?'selected':''}>${n||'All'}</option>`).join('')}</select></label><button id="defPrev" ${f.page<=1?'disabled':''} aria-label="Previous page">‹</button><span>${f.page} / ${pages}</span><button id="defNext" ${f.page>=pages?'disabled':''} aria-label="Next page">›</button></div></footer></div>${bulk&&defSel.size?`<div class="sel-bar"><b>${defSel.size} selected</b><span style="flex:1"></span><button class="btn sm" id="defSelClear">Clear</button><button class="btn sm primary" id="defSelAssign">Assign to contractor</button></div>`:''}`;
+  box.querySelector('tbody').onclick=e=>{if(e.target.closest('.c-sel-col'))return;const tr=e.target.closest('tr[data-id]');if(tr)openDefect(tr.dataset.id);};
+  box.querySelector('thead').onclick=e=>{const h=e.target.closest('th[data-col]');if(!h)return;const id=h.dataset.col;f.sort=f.sort.id===id?{id,dir:-f.sort.dir}:{id,dir:1};paintDefResults();};
+  box.onchange=e=>{const t=e.target;if(t.id==='defPgSize'){f.pageSize=+t.value;f.page=1;paintDefResults();}else if(t.id==='defSelPage'){slice.forEach(r=>t.checked?defSel.add(r.id):defSel.delete(r.id));paintDefResults();}else if(t.dataset.sel){t.checked?defSel.add(t.dataset.sel):defSel.delete(t.dataset.sel);paintDefResults();}};
+  const prev=$("#defPrev"),next=$("#defNext");if(prev)prev.onclick=()=>{f.page--;paintDefResults();};if(next)next.onclick=()=>{f.page++;paintDefResults();};
+  const sc=$("#defSelClear");if(sc)sc.onclick=()=>{defSel.clear();paintDefResults();};
+  const sa=$("#defSelAssign");if(sa)sa.onclick=defAssignDialog;
+}
+function defBoard(box,rows){box.innerHTML=`<div class="board">${STAGES.map(s=>{const items=rows.filter(r=>r.stage===s.id);return `<section class="lane" style="--c:${s.color}"><header><i></i><b>${s.label}</b><em>${items.length}</em></header><div class="lane-body">${items.slice(0,40).map(r=>`<button class="bcard ${defIsMine(r)?'mine':''}" data-id="${r.id}"><span class="bc-top"><b class="sn">${esc(r.refLabel)}</b><span>${defFlags(r)}</span></span><span class="bc-desc">${esc(r.description)}</span><span class="bc-meta">${esc([r.location,r.building].filter(Boolean).join(' · '))}</span><span class="bc-foot"><span>${esc(r.contractorName||'Not assigned')}</span>${r.dueDate&&r.open&&!r.overdue?`<span>Due ${esc(r.dueDate)}</span>`:''}</span></button>`).join('')||'<p class="muted" style="font-size:12px;padding:6px">Nothing here</p>'}</div></section>`;}).join('')}</div>`;box.querySelector('.board').onclick=e=>{const c=e.target.closest('[data-id]');if(c)openDefect(c.dataset.id);};}
+
+function defModal(opts){const ov=document.createElement('div');ov.className='dmodal-ov';ov.innerHTML=`<div class="dmodal" style="max-width:${opts.width||520}px"><div class="dm-head"><h3>${opts.title}</h3><button class="dm-x" aria-label="Close">✕</button></div><div class="dm-body">${opts.body}</div>${opts.footer?`<div class="dm-foot">${opts.footer}</div>`:''}</div>`;document.body.appendChild(ov);const close=()=>ov.remove();ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.dm-x')||e.target.closest('[data-close]'))close();});return{el:ov,close};}
+function defColumnsSheet(){const sel=new Set(defState.cols);const m=defModal({title:'Columns',width:420,body:`<p class="muted" style="font-size:12.5px;margin:0 0 10px">Choose what the table shows. Every field is always kept on the defect record.</p><div class="facet-list" style="max-height:340px;overflow:auto">${DEF_COLUMNS.map(c=>`<label class="check"><input type="checkbox" value="${c.id}" ${sel.has(c.id)?'checked':''}><span>${esc(c.label)}</span></label>`).join('')}</div>`,footer:`<button class="btn" id="colReset">Reset</button><button class="btn primary" data-close>Done</button>`});
+  m.el.addEventListener('change',e=>{if(e.target.value){e.target.checked?sel.add(e.target.value):sel.delete(e.target.value);}});
+  $("#colReset",m.el).onclick=()=>{sel.clear();DEF_COLUMNS.filter(c=>c.def).forEach(c=>sel.add(c.id));$$("input[type=checkbox]",m.el).forEach(i=>i.checked=sel.has(i.value));};
+  m.el.addEventListener('click',e=>{if(e.target.closest('[data-close]')){defState.cols=DEF_COLUMNS.filter(c=>sel.has(c.id)).map(c=>c.id);if(!defState.cols.length)defState.cols=['ref','description'];paintDefResults();}});}
+function defFilterSheet(){const f=defState;const scoped=defScoped();const body=DEF_FACETS.map(fc=>{const opts=defFacetOptions(scoped,fc);const open=(f[fc.id]&&f[fc.id].length)||fc.id==='stage'||fc.id==='cls';return `<details class="facet" ${open?'open':''}><summary><span>${esc(fc.label)}</span>${f[fc.id].length?`<em class="badge2">${f[fc.id].length}</em>`:''}</summary><div class="facet-list">${opts.map(o=>`<label class="check"><input type="checkbox" data-f="${fc.id}" value="${esc(o.v)}" ${f[fc.id].includes(o.v)?'checked':''}><span>${esc(o.label)}</span><em>${o.n}</em></label>`).join('')}</div></details>`;}).join('')+`<div class="dfield"><label>Photos</label><select id="fPhoto"><option value="">Any</option>${Object.keys(PHOTO_OPTIONS).map(k=>`<option value="${k}" ${f.photo===k?'selected':''}>${PHOTO_OPTIONS[k]}</option>`).join('')}</select></div><div class="dfield"><label>Inspected from</label><input type="date" id="fFrom" value="${f.from}"></div><div class="dfield"><label>Inspected to</label><input type="date" id="fTo" value="${f.to}"></div><label class="check"><input type="checkbox" id="fOverdue" ${f.overdue?'checked':''}><span>Overdue only</span></label><label class="check" style="margin-top:6px"><input type="checkbox" id="fRework2" ${f.rework?'checked':''}><span>In rework only</span></label>`;
+  const m=defModal({title:'Filters',width:520,body,footer:`<button class="btn" id="fClear">Clear all</button><button class="btn primary" id="fShow">Show results</button>`});
+  m.el.addEventListener('change',e=>{const t=e.target;if(t.dataset.f){const arr=f[t.dataset.f];if(t.checked)arr.push(t.value);else arr.splice(arr.indexOf(t.value),1);}else if(t.id==='fPhoto')f.photo=t.value;else if(t.id==='fFrom')f.from=t.value;else if(t.id==='fTo')f.to=t.value;else if(t.id==='fOverdue')f.overdue=t.checked;else if(t.id==='fRework2')f.rework=t.checked;});
+  $("#fClear",m.el).onclick=()=>{Object.assign(f,{stage:[],cls:[],contractor:[],building:[],location:[],officer:[],photo:'',from:'',to:'',overdue:false,rework:false});m.close();f.page=1;renderDefects();};
+  $("#fShow",m.el).onclick=()=>{m.close();f.page=1;renderDefects();};}
+function defExportMenu(){const n=defCurrent().length;const m=defModal({title:'Export '+n+' defects',width:440,body:`<div>${[['Excel workbook (.xlsx)','the full register in its original 20 columns, plus the workflow columns'],['CSV (.csv)','plain comma-separated values'],['Defect history report (PDF)','one page per defect with before/after photos and the timeline'],['Summary list (PDF)','a print-ready list with summary figures']].map(o=>`<button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:4px" data-exp><b>${o[0]}</b></button><p class="muted" style="font-size:11.5px;margin:0 0 10px 2px">${o[1]}</p>`).join('')}</div>`,footer:`<button class="btn" data-close>Close</button>`});m.el.addEventListener('click',e=>{if(e.target.closest('[data-exp]')){m.close();alert('Prototype — would generate the export and download it.');}});}
+function defAssignDialog(){const m=defModal({title:'Assign '+defSel.size+' defects',width:500,body:`<div class="dfield"><label>Contractor</label><select id="baCon"><option value="">Choose a contractor…</option>${DEF_CONTRACTORS.map(c=>`<option>${c}</option>`).join('')}</select></div><div class="dfield"><label>Target date (for all of them)</label><input type="date" id="baDue" value="${_dAdd(14)}"></div><div class="dfield"><label>Note (optional)</label><textarea rows="3" style="width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;font-family:inherit"></textarea></div><p class="muted" style="font-size:12px">Each defect gets its own history entry. The contractor gets one email listing all of them.</p>`,footer:`<button class="btn" data-close>Cancel</button><button class="btn primary" id="baGo">Assign</button>`});$("#baGo",m.el).onclick=()=>{if(!$("#baCon",m.el).value){alert('Choose a contractor.');return;}m.close();defSel.clear();alert('Prototype — would assign the selected defects and queue one email to the contractor.');paintDefResults();};}
+
+/* ---- defect drawer with workflow actions ---- */
+const DEF_ACTIONS={
+  assign:{roles:['lta'],from:['new','assigned','info','submitted','returned','awaiting'],label:r=>r.contractorName?'Reassign or change date':'Assign to contractor',tone:'primary'},
+  requestInfo:{roles:['contractor'],from:['assigned'],label:()=>'Request more information',tone:''},
+  answerInfo:{roles:['lta'],from:['info'],label:()=>'Answer and return to contractor',tone:'primary'},
+  submitFix:{roles:['contractor'],from:['assigned'],label:()=>'Submit fix to LTA',tone:'primary'},
+  approveFix:{roles:['lta'],from:['submitted','returned'],label:r=>r.stage==='returned'?'Send to STEL again':'Approve and send to STEL',tone:'primary'},
+  rejectFix:{roles:['lta'],from:['submitted'],label:()=>'Reject fix',tone:'danger'},
+  accept:{roles:['stel'],from:['awaiting'],label:()=>'Accept and close',tone:'primary'},
+  returnToLta:{roles:['stel'],from:['awaiting'],label:()=>'Return to LTA',tone:'danger'}
+};
+const DEF_ACTION_ORDER=['submitFix','answerInfo','approveFix','accept','assign','requestInfo','rejectFix','returnToLta'];
+function defAvailable(r){const ro=roleOwner();return DEF_ACTION_ORDER.filter(id=>{const a=DEF_ACTIONS[id];return a.roles.includes(ro)&&a.from.includes(r.stage);});}
+function defHistory(r){const ev=[];ev.push(['Raised from the register',r.officer,r.inspDate]);if(r.contractorName)ev.push(['Assigned to '+r.contractorName+(r.dueDate?', target '+r.dueDate:''),'LTA',r.inspDate]);if(['submitted','awaiting','returned','closed'].includes(r.stage))ev.push(['Submitted a fix'+(r.fixNote?': '+r.fixNote:''),r.contractorName||'Contractor',r.dueDate||'']);if(r.stage==='returned')ev.push(['Returned to LTA'+(r.remark?': '+r.remark:''),'STEL','']);if(r.closedOn)ev.push(['Accepted and closed','STEL',r.closedOn]);return ev.reverse().map(e=>`<div class="hist-row"><i></i><div><b>${esc(e[0])}</b><span>${esc(e[1])}${e[2]?' · '+esc(e[2]):''}</span></div></div>`).join('');}
+function defPanelHTML(r,idx,n){const s=stageById[r.stage];const cl=CLASSES.find(c=>c.id===r.classification);const waiting=s.owner==='contractor'?(r.contractorName||'Contractor'):s.owner?s.owner.toUpperCase():'';const acts=defAvailable(r);const fixed=['submitted','awaiting','returned','closed'].includes(r.stage);const approved=r.stage==='awaiting'||r.stage==='closed';const kv=(l,v)=>v?`<div class="kv"><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`:'';
+  return `<div class="review-head"><div style="display:flex;align-items:center;gap:7px"><button class="closeb" data-dprev aria-label="Previous">‹</button><span style="font-size:12px;color:var(--ink-3)">${idx+1} of ${n}</span><button class="closeb" data-dnext aria-label="Next">›</button></div><div class="rt" style="margin-left:8px">${esc(r.refLabel)} <small>· S/N ${esc(r.sn)}</small></div><button class="closeb" data-dclose style="margin-left:auto" aria-label="Close">✕</button></div>
+  <div style="flex:1;overflow-y:auto;padding:18px 20px">
+    <h2 style="margin:0 0 8px;font-size:17px">${esc(r.description)}</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px"><span class="stagepill" style="background:${s.color}">${s.label}</span><span class="distag" style="background:${DISCIPLINES.find(d=>d.id===r.discipline).color}">${r.disciplineLabel}</span><span class="clstag" style="background:${cl.color}22;color:${cl.color}">${r.classification}</span>${r.overdue?`<span class="od">Overdue ${r.daysOverdue} d</span>`:''}${r.open&&r.rework?`<span class="od rw">Rework</span>`:''}</div>
+    <section class="act-card" style="--c:${s.color}"><div class="hint">${esc(s.hint)}</div><div class="wait">${waiting?`Waiting on <b>${esc(waiting)}</b>${r.dueDate&&r.open?' · target '+esc(r.dueDate):''}`:`Closed on ${esc(r.closedOn)}`}</div>${acts.length?`<div class="act-btns">${acts.map(a=>`<button class="btn sm ${DEF_ACTIONS[a].tone==='danger'?'danger':DEF_ACTIONS[a].tone==='primary'?'primary':''}" data-act data-label="${esc(DEF_ACTIONS[a].label(r))}">${esc(DEF_ACTIONS[a].label(r))}</button>`).join('')}</div>`:`<p class="muted" style="font-size:12px;margin:8px 0 0">${r.open?'Nothing for you to do on this defect right now.':'This defect is closed.'}</p>`}</section>
+    <ol class="d-track"><li class="done"><i></i>Raised</li><li class="${r.contractorName?'done':''}"><i></i>Assigned</li><li class="${fixed?'done':''}"><i></i>Fix submitted</li><li class="${approved?'done':''}"><i></i>LTA approved</li><li class="${r.closedOn?'done':''}"><i></i>Accepted</li></ol>
+    <dl class="kvs">${kv('Location',r.location)}${kv('Building',r.building)}${kv('Level / Room',r.level)}${kv('Inspection officer',r.officer)}${kv('Dates of inspection',r.inspDate)}${kv('Contractor',r.contractorName||'Not assigned')}${kv('Target date',r.dueDate)}${kv('Age',r.ageDays+' days'+(r.open?' and counting':' to close'))}${kv('Remark',r.remark)}</dl>
+    <dl class="kvs one">${kv('Proposed rectification',r.proposed)}${kv('Contractor’s latest fix note',r.fixNote)}</dl>
+    <h3 style="font-size:13px;margin:14px 0 6px">Photos <span class="muted" style="font-weight:400">(${r.nRegister} register · ${r.nFix} fix)</span></h3><div class="gallery">${Array.from({length:r.nRegister}).map(()=>`<span class="ph">Register</span>`).join('')}${Array.from({length:r.nFix}).map(()=>`<span class="ph">Fix</span>`).join('')}${r.nRegister+r.nFix?'':'<span class="muted" style="font-size:12px">No photos</span>'}</div>
+    <h3 style="font-size:13px;margin:16px 0 6px">History</h3><div>${defHistory(r)}</div>
+    <div style="margin-top:12px;border-top:1px solid var(--line-2);padding-top:12px"><textarea rows="2" placeholder="Add a comment for the team…" style="width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;font-family:inherit"></textarea><button class="btn sm" style="margin-top:8px" data-act data-label="Add comment">Add comment</button></div>
+  </div>`;}
+function openDefect(id){const list=defCurrent();let idx=list.findIndex(r=>r.id===id);if(idx<0)idx=0;if(!list.length)return;const ov=document.createElement('div');ov.className='overlay open';document.body.appendChild(ov);const close=()=>ov.remove();
+  const draw=()=>{const r=list[idx];ov.innerHTML=`<div class="review">${defPanelHTML(r,idx,list.length)}</div>`;$("[data-dclose]",ov).onclick=close;const p=$("[data-dprev]",ov),nx=$("[data-dnext]",ov);if(p)p.onclick=()=>{idx=(idx-1+list.length)%list.length;draw();};if(nx)nx.onclick=()=>{idx=(idx+1)%list.length;draw();};ov.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>alert('Prototype — '+b.dataset.label+' records a history entry and queues the relevant email.'));};
+  ov.addEventListener('click',e=>{if(e.target===ov)close();});draw();}
+
+function renderAcceptance(){
+  $("#view-acceptance").innerHTML=`
+    <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc}</div><h1>Acceptance &amp; Certificate</h1>
+    <p>Generate the TCCC certificate and immutable handover package once mandatory conditions are satisfied.</p></div>
+    <button class="btn primary" disabled title="Blocked by mandatory gate">Generate TCCC certificate</button></div>
+    <div class="alert-blocked"><span class="x">!</span><span><b>Certificate generation is locked.</b> 1 mandatory gate is open (safety-critical defect E12). Rectify will not generate a certificate while a blocking condition exists.</span></div>
+    <div class="two">
+      <div class="card"><div class="ch"><h3>Section C — Signatory positions</h3><span class="muted" style="font-size:11.5px">Sequence to be confirmed with TCCC process owner</span></div>
+      <div class="cb">${SIGNATORIES.map(s=>`<div class="sig"><div class="org">${s.org}</div><div class="pos">${s.pos}</div><div class="sline"></div></div>`).join("")}
+      <div class="flag">ⓘ <span>Signing uses an LTA-approved mechanism. Until approved, Rectify generates the certificate for formal signing and registers the signed copy back in.</span></div></div></div>
+      <div class="card"><div class="ch"><h3>Final package manifest (preview)</h3></div>
+      <div class="cb">
+        <table class="tbl"><tbody>
+        <tr><td>Official TCCC certificate (PDF + editable Word)</td><td>${chipFor('warn','Pending gates')}</td></tr>
+        <tr><td>Accepted document revisions</td><td><b>142</b> locked revisions</td></tr>
+        <tr><td>Attachment schedules (B1–B14)</td><td>Auto-numbered per template</td></tr>
+        <tr><td>Agreed outstanding works</td><td>3 carry-forward (authorised)</td></tr>
+        <tr><td>DLP information</td><td>Included</td></tr>
+        <tr><td>Acceptance records + file hashes</td><td>Immutable manifest</td></tr>
+        </tbody></table>
+        <button class="btn sm" style="margin-top:12px" onclick="alert('Prototype — preview the certificate and attachment-sheet numbering generated from the approved template.')">Preview certificate draft</button>
+      </div></div>
+    </div>`;
+}
+
+function accessChipType(a){if(/Full/.test(a))return 'info';if(/review/i.test(a))return 'warn';return 'muted';}
+function renderAccess(){
+  const contractOpts=CONTRACTS.map(c=>`<option value="${c.contract}">${c.contract} — ${c.name}</option>`).join("");
+  const rows=ACCOUNTS.map(a=>`
+    <tr>
+      <td><span class="ref">${a.contract}</span></td>
+      <td><b>${esc(a.name)}</b></td>
+      <td>${esc(a.org)}</td>
+      <td>${esc(a.role)}</td>
+      <td>${chipFor(accessChipType(a.access),a.access)}</td>
+      <td>${a.status==='Active'?chipFor('ok','Active'):chipFor('muted','Invited')}</td>
+    </tr>`).join("");
+  $("#view-access").innerHTML=`
+    <div class="page-head"><div><div class="crumb">Admin · Access control</div><h1>Access &amp; Accounts</h1>
+    <p>User accounts are created and scoped <b>by contract number</b>. A user only ever sees the contract(s) they are granted.</p></div>
+    <div style="display:flex;gap:9px"><span class="chip c-muted"><span class="cd"></span>${ACCOUNTS.length} accounts</span></div></div>
+
+    <div class="card" style="margin-bottom:16px"><div class="ch"><h3>Create user access account</h3></div>
+    <div class="cb">
+      <div class="form-grid">
+        <div class="fld"><label>Contract no.</label><select id="acContract">${contractOpts}</select></div>
+        <div class="fld"><label>Name</label><input id="acName" placeholder="Full name"></div>
+        <div class="fld"><label>Organisation</label><select id="acOrg"><option>LTA</option><option>Contractor</option><option>Operator</option></select></div>
+        <div class="fld"><label>Role</label><input id="acRole" placeholder="e.g. Document Controller"></div>
+        <div class="fld"><label>Access level</label><select id="acAccess">
+          <option>Full (designated officer)</option>
+          <option>Full</option>
+          <option>Own scope — submit &amp; respond</option>
+          <option>Own scope — submit only</option>
+          <option>Assigned scope — review</option>
+          <option>Read-only</option>
+        </select></div>
+        <button class="btn primary" onclick="addAccount()">Create account</button>
+      </div>
+      <div class="flag" style="margin-top:12px">⚷ <span>Access is enforced on the backend for every request, keyed on <b>contract number</b> + organisation + document permissions — not just hidden in the UI. An account scoped to ${CONTRACTS[0].contract} cannot see ${CONTRACTS[1].contract}.</span></div>
+    </div></div>
+
+    <div class="card"><div class="ch"><h3>Accounts</h3><span class="muted" style="font-size:12px">Grouped by contract</span></div>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th style="width:110px">Contract</th><th>Name</th><th>Organisation</th><th>Role</th><th>Access</th><th style="width:90px">Status</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div></div>`;
+}
+function addAccount(){
+  const contract=$("#acContract").value, name=$("#acName").value.trim(),
+        org=$("#acOrg").value, roleV=$("#acRole").value.trim()||"User", access=$("#acAccess").value;
+  if(!name){alert("Enter a name for the account.");return;}
+  ACCOUNTS.push({contract,name,org,role:roleV,access,status:"Invited"});
+  renderAccess();
+}
+
+function renderIntegrations(){
+  const srcs=[
+    {n:"SharePoint", m:"Microsoft Graph API — Sites.Selected", pr:"P1"},
+    {n:"OneDrive", m:"Microsoft Graph API — narrowly scoped", pr:"P1"},
+    {n:"Manual upload", m:"Secure upload with release authorisation", pr:"P1", active:true},
+    {n:"Outlook", m:"Dedicated handover mailbox / email-to-folder", pr:"P2"},
+    {n:"INSIGHT", m:"Official API or approved export", pr:"P3"}
+  ];
+  $("#view-integrations").innerHTML=`
+    <div class="page-head"><div><div class="crumb">Admin</div><h1>Integrations</h1>
+    <p>Controlled release gateway between LTA's internal sources and the Rectify collaboration environment. Deny-by-default.</p></div></div>
+    <div class="banner" style="background:var(--info-bg);border-color:#bcdde6;color:#114a5e">ⓘ <b>Mock adapters only.</b> No live LTA data source is connected in this prototype. A folder name is never treated as proof a file is authorised for release.</div>
+    <div class="card"><div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Source</th><th>Proposed integration</th><th>Priority</th><th>Status</th></tr></thead>
+    <tbody>${srcs.map(s=>`<tr><td><b>${s.n}</b></td><td class="muted">${s.m}</td><td>${chipFor('muted',s.pr)}</td>
+    <td>${s.active?chipFor('info','Mock — active'):chipFor('muted','Not connected')}</td></tr>`).join("")}</tbody>
+    </table></div></div>
+    <div class="flag" style="margin-top:14px">⇄ <span>Adapter-based layer with a common connector interface (list, retrieve, detect revisions, handle revocation, reconcile). Microsoft Graph adapter built only after approved identity config and resource-scoped permissions.</span></div>`;
+}
+
+function placeholder(view,title,crumb,msg){
+  $("#view-"+view).innerHTML=`
+    <div class="page-head"><div><div class="crumb">${crumb}</div><h1>${title}</h1></div></div>
+    <div class="card"><div class="empty"><div class="ei">◫</div><h3>${title} — in the roadmap</h3><p>${msg}</p>
+    <button class="btn sm" style="margin-top:14px" onclick="go('overview')">Back to Overview</button></div></div>`;
+}
+
+/* ---------------- Review overlay ---------------- */
+function openReview(ref){
+  const d=DOCS.find(x=>x.ref===ref);
+  if(!d){alert('Prototype — document record.');return;}
+  const cmts=(COMMENTS[ref]||[
+    {who:"Review", loc:"Page 1", meta:"recently", body:"No open comments on this revision.", state:"resolved", shared:true}
+  ]).filter(c=>c.shared||role()==='lta');
+  const openCount=cmts.filter(c=>c.state==='open').length;
+  const canAccept=role()==='lta';
+  $("#review").innerHTML=`
+    <div class="review-head">
+      <div class="rt">${d.title} <small>· ${d.ref} · ${d.cat} · ${d.rev==='—'?'no revision':'rev '+d.rev}</small></div>
+      <button class="closeb" onclick="closeReview()">✕</button>
+    </div>
+    <div class="review-body">
+      <div class="preview">
+        <div class="pvtoolbar"><span>${d.title} — ${d.rev==='—'?'(missing)':d.rev}</span><span class="pg">Page 12 / 48</span></div>
+        <div class="page">
+          <h4>4. Maintenance Schedule</h4>
+          <div class="ph-meta">${d.title} · ${d.sys} · ${d.rev} · Transmittal ${d.tr}</div>
+          <p>This section describes the planned preventive maintenance regime for the ${d.sys.toLowerCase()} installed at the EWL Rail Depot.</p>
+          <div class="skeleton" style="width:96%"></div><div class="skeleton" style="width:88%"></div>
+          <table class="tbl-mini"><tr><td><b>Task</b></td><td><b>Interval</b></td><td><b>Ref</b></td></tr>
+          <tr><td>Filter inspection</td><td>3 months</td><td>4.2.1</td></tr>
+          <tr><td>Lubrication</td><td>6 months</td><td>4.2.2</td></tr>
+          <tr><td>Full service</td><td>12 months</td><td>4.3</td></tr></table>
+          <p style="margin-top:12px">Refer to the supplier datasheet (Appendix C) for torque settings and consumable part numbers.</p>
+          <div class="skeleton" style="width:92%"></div><div class="skeleton" style="width:70%"></div>
+          <div class="pin" style="top:150px;right:36px">1</div>
+        </div>
+      </div>
+      <div class="rpanel">
+        <div class="rtabs">
+          <button class="on" data-rt="comments">Comments${openCount?` (${openCount})`:''}</button>
+          <button data-rt="versions">Versions</button>
+          <button data-rt="transmittals">Transmittals</button>
+          <button data-rt="activity">Activity</button>
+        </div>
+        <div class="rtab-body">
+          <div class="rtab on" data-rt="comments">
+            <div class="badges2">
+              <span class="chip c-info"><span class="cd"></span>Classification: ${d.cls}</span>
+              <span class="chip ${d.rel.startsWith('Approved')?'c-ok':'c-warn'}"><span class="cd"></span>Release: ${d.rel}</span>
+            </div>
+            ${cmts.map(c=>`
+              <div class="cmt ${c.state==='resolved'?'resolved':''} ${c.internal?'internal':''}">
+                <div class="loc">${c.loc}${c.internal?' <span class="internal-tag">Internal LTA</span>':''}</div>
+                <div class="ch2"><span class="who">${c.who}</span><span class="meta">${c.meta}</span></div>
+                <div class="body">${c.body}</div>
+                <div class="acts">
+                  ${c.state==='open'?`<button class="btn sm" onclick="alert('Prototype — reply to this comment thread.')">Reply</button>
+                  ${canAccept?`<button class="btn sm" onclick="this.closest('.cmt').classList.add('resolved');this.textContent='Resolved'">Resolve</button>`:''}`
+                  :`<span class="chip c-ok"><span class="cd"></span>Resolved</span>`}
+                </div>
+              </div>`).join("")}
+            ${role()!=='lta'?`<div class="flag" style="margin-top:4px">ⓘ <span>Internal LTA notes are not visible to your organisation.</span></div>`:''}
+          </div>
+          <div class="rtab" data-rt="versions">
+            <div class="ver"><span class="vn">${d.rev==='—'?'—':d.rev}</span><div style="flex:1"><b>Current</b><div class="muted" style="font-size:11.5px">${d.status} · ${d.owner}</div></div></div>
+            <div class="ver"><span class="vn">R02</span><div style="flex:1">Superseded<div class="muted" style="font-size:11.5px">Returned with comments</div></div><button class="btn sm" onclick="alert('Prototype — revision comparison (R02 vs R03).')">Compare</button></div>
+            <div class="ver"><span class="vn">R01</span><div style="flex:1">Superseded<div class="muted" style="font-size:11.5px">Initial submission</div></div></div>
+            <div class="flag" style="margin-top:10px">ⓘ <span>Revisions are immutable after submission. A new revision never overwrites an accepted one.</span></div>
+          </div>
+          <div class="rtab" data-rt="transmittals">
+            <div class="act-item"><span class="ad">${d.tr}</span><div>Formal submission · ${d.owner}</div></div>
+            <div class="act-item"><span class="ad">T-0998</span><div>Prior transmittal · superseded</div></div>
+          </div>
+          <div class="rtab" data-rt="activity">
+            <div class="act-item"><span class="ad">2d ago</span><div>Operator raised comment on p.12</div></div>
+            <div class="act-item"><span class="ad">4d ago</span><div>LTA verified equipment reference (p.18)</div></div>
+            <div class="act-item"><span class="ad">6d ago</span><div>Contractor uploaded ${d.rev} (${d.tr})</div></div>
+          </div>
+        </div>
+        <div class="cbox">
+          <textarea placeholder="Add a comment on this revision…"></textarea>
+          <div class="row">
+            ${role()==='lta'?`<label class="int"><input type="checkbox"> Internal LTA note</label>`:''}
+            <div style="flex:1"></div>
+            ${canAccept?`<button class="btn sm" onclick="alert('Prototype — would return this revision to the Contractor for revision.')">Return</button>
+            <button class="btn sm primary" ${openCount?'disabled title="Resolve open comments first"':''} onclick="alert('Prototype — accept + lock this revision into the TCCC package.')">Accept revision</button>`
+            :`<button class="btn sm primary" onclick="alert('Prototype — submit your response.')">Send</button>`}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  $$(".rtabs button",$("#review")).forEach(b=>b.onclick=()=>{
+    $$(".rtabs button",$("#review")).forEach(x=>x.classList.remove("on"));b.classList.add("on");
+    $$(".rtab",$("#review")).forEach(t=>t.classList.toggle("on",t.dataset.rt===b.dataset.rt));
+  });
+  $("#overlay").classList.add("open");
+}
+function closeReview(){$("#overlay").classList.remove("open")}
+$("#overlay").addEventListener("click",e=>{if(e.target.id==='overlay')closeReview()});
+
+/* ---------------- Navigation + role ---------------- */
+const RENDER={overview:renderOverview,actions:renderActions,packages:renderPackages,documents:renderDocuments,
+  systems:renderSystems,defects:renderDefects,acceptance:renderAcceptance,access:renderAccess,integrations:renderIntegrations};
+function go(view){
+  $$(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.view===view));
+  $$(".view").forEach(v=>v.classList.toggle("active",v.dataset.view===view));
+  if(RENDER[view])RENDER[view]();
+  else if(view==='spares')placeholder('spares','Spares','Handover · B2','Spares inventory and physical receipt tracking against the provision list.');
+  else if(view==='warranty')placeholder('warranty','Warranty & DLP','Handover · B3 / B9','Warranty register, expiry monitoring and defect liability period tracking.');
+  else if(view==='reports')placeholder('reports','Reports','Workspace','Handover readiness reports, document register exports and package manifests.');
+  else if(view==='settings')placeholder('settings','Settings','Admin','Contract, companies, TCCC templates, workflow routing and defect integration settings.');
+  $("#content").scrollTop=0;
+}
+$("#nav").addEventListener("click",e=>{const b=e.target.closest(".nav-item");if(b)go(b.dataset.view)});
+
+$("#roleSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  $$("#roleSeg button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+  document.body.dataset.role=b.dataset.role;
+  const m=ROLE_META[b.dataset.role];
+  $("#uName").textContent=m.name;$("#uRole").textContent=m.role;$("#avatar").textContent=m.av;
+  const cur=$(".view.active").dataset.view;
+  $("#navActions").textContent=(ACTIONS[b.dataset.role]||[]).length;
+  if(RENDER[cur])RENDER[cur]();
+});
+
+$("#globalSearch").addEventListener("keydown",e=>{if(e.key==='Enter'){docFilter.q=e.target.value;go('documents');}});
+
+renderOverview();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+.env.*
+node_modules
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+DEPLOY-AIRBASE.md
