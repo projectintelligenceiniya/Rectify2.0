@@ -420,6 +420,7 @@
 
 <div class="overlay" id="overlay"><div class="review" id="review"></div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ---------------- Synthetic data (EWL Rail Depot) ----------------
    Model: ONE TCCC package per contract. The contract number is the unique key. */
@@ -854,6 +855,7 @@ function defClearChip(k,v){const f=defState;if(k==='q')f.q='';else if(k==='mine'
 
 function renderDefects(){
   const f=defState;const root=$("#view-defects");const scoped=defScoped();
+  if(sb&&!defLoaded&&!defLoading)loadDefectsFromSupabase();
   const sk=f.stage;f.stage=[];const stageBase=defApply(scoped);f.stage=sk;
   const sCount=id=>stageBase.filter(r=>r.stage===id).length;
   const stageVal=f.stage.length===1?f.stage[0]:'all';
@@ -863,7 +865,7 @@ function renderDefects(){
     return `<label class="fb-item ${val?'on':''}"><span>${esc(fc.label)}</span><select data-facet="${fc.id}"><option value="">All ${pl[fc.id]}</option>${val==='__multi'?`<option value="__multi" selected>${f[fc.id].length} selected</option>`:''}${opts.map(o=>`<option value="${esc(o.v)}" ${o.v===val?'selected':''}>${esc(o.label)} (${o.n})</option>`).join('')}</select></label>`;};
   const chips=defChipList();
   root.innerHTML=`
-    <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc} · B8 Outstanding Works</div><h1>Defects</h1><p class="muted" style="font-size:13px" id="defCount"></p></div>
+    <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc} · B8 Outstanding Works${sb?' · '+(defLoaded?(defSource==='supabase'?'<b style="color:var(--ok)">● live from Supabase</b>':esc(defSource)):'loading from Supabase…'):''}</div><h1>Defects</h1><p class="muted" style="font-size:13px" id="defCount"></p></div>
       <div class="seg" id="defDisc"><button class="${f._disc==='all'?'on':''}" data-dc="all">All</button><button class="${f._disc==='civil'?'on':''}" data-dc="civil">Civil</button><button class="${f._disc==='em'?'on':''}" data-dc="em">E&amp;M</button></div></div>
     <div class="dtoolbar">
       <label class="dsearch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="defQ" type="search" placeholder="Search description, location, ref, S/N…" value="${esc(f.q)}"><kbd>/</kbd></label>
@@ -1190,6 +1192,37 @@ $("#roleSeg").addEventListener("click",e=>{
 });
 
 $("#globalSearch").addEventListener("keydown",e=>{if(e.key==='Enter'){docFilter.q=e.target.value;go('documents');}});
+
+/* ---------------- Supabase (live database for the Defects view) ----------------
+   Public page carries only the publishable (anon) key; the defects table is
+   read-only to anon via Row-Level Security. Synthetic test data only. */
+const SUPABASE_URL='https://keezfwocmorouyrujhpq.supabase.co';
+const SUPABASE_KEY='sb_publishable_8aQhUztYg_p43OgDaICPZg_q-_7_Lic';
+let sb=null, defLoaded=false, defLoading=false, defSource='synthetic';
+try{ if(window.supabase&&SUPABASE_URL&&SUPABASE_KEY){ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);} }catch(e){ console.warn('Supabase init failed',e); }
+function mapDbDefect(r){
+  const stage=r.stage, owner=stageById[stage]?stageById[stage].owner:null, closed=stage==='closed';
+  const dueDate=r.due_date||'', today=_dIso(new Date());
+  const overdue=!!dueDate&&['assigned','info'].includes(stage)&&dueDate<today;
+  const daysOverdue=overdue?Math.round((new Date(today)-new Date(dueDate))/864e5):0;
+  return {id:r.id,ref:r.ref,refLabel:r.ref_label,discipline:r.discipline,disciplineLabel:r.discipline_label,
+    sn:r.sn||'',stage,classification:r.classification,location:r.location||'',building:r.building||'',level:r.level||'',
+    description:r.description||'',contractorName:r.contractor_name||'',dueDate,overdue,daysOverdue,ageDays:r.age_days||0,
+    nRegister:r.n_register||0,nFix:r.n_fix||0,officer:r.officer||'',inspDate:r.insp_date||'',proposed:r.proposed||'',
+    fixNote:r.fix_note||'',remark:r.remark||'',rework:!!r.rework,owner,open:!closed,closedOn:r.closed_on||''};
+}
+async function loadDefectsFromSupabase(){
+  if(!sb||defLoaded||defLoading)return;
+  defLoading=true;
+  try{
+    const {data,error}=await sb.from('defects').select('*');
+    if(error)throw error;
+    if(data&&data.length){DEFECTS.length=0;data.map(mapDbDefect).forEach(d=>DEFECTS.push(d));defSource='supabase';}
+  }catch(e){ defSource='synthetic (Supabase unreachable)'; console.warn('Supabase defects load failed',e); }
+  defLoaded=true; defLoading=false;
+  const active=$(".view.active");
+  if(active&&active.dataset.view==='defects')renderDefects();
+}
 
 renderOverview();
 </script>
