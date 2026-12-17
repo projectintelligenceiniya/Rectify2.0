@@ -796,7 +796,7 @@ function renderDocuments(){
   $("#view-documents").innerHTML=`
     <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc} · Document register</div><h1>Documents</h1>
     <p>The heart of Rectify — every handover document, its revision, classification and next action. Click a row to review.</p></div>
-    <div style="display:flex;gap:9px"><button class="btn" onclick="alert('Prototype — bulk drag-and-drop upload with Excel register import and smart category matching.')">⬆ Bulk upload</button></div></div>
+    <div style="display:flex;gap:9px"><button class="btn" id="docDrive">Import from Google Drive</button><button class="btn" id="docFormsg">Submit internal docs (FormSG)</button></div></div>
     <div class="filterbar">
       <div class="fsearch-wrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
       <input class="fsearch" id="docSearch" placeholder="Search register…" value="${esc(docFilter.q)}"></div>
@@ -809,6 +809,8 @@ function renderDocuments(){
       <thead><tr><th>Ref</th><th>Document</th><th>Cat</th><th>System</th><th>Rev</th><th>Transmittal</th><th>Status</th><th>Next action</th></tr></thead>
       <tbody>${body||'<tr><td colspan="8"><div class="empty"><h3>No documents match</h3><p>Try clearing the filters.</p></div></td></tr>'}</tbody>
     </table></div></div>`;
+  const db=$("#docDrive");if(db)db.onclick=openDriveImport;
+  const fb=$("#docFormsg");if(fb)fb.onclick=openFormSG;
   $("#docSearch").addEventListener("input",e=>{docFilter.q=e.target.value;const p=e.target.selectionStart;renderDocuments();const el=$("#docSearch");el.focus();el.setSelectionRange(p,p)});
   $("#docStatus").addEventListener("change",e=>{docFilter.status=e.target.value;renderDocuments()});
   $("#docCat").addEventListener("change",e=>{docFilter.cat=e.target.value;renderDocuments()});
@@ -1393,6 +1395,23 @@ function openUploadModal(discipline){
     }catch(e){go_.disabled=false;go_.textContent='Import';alert('Could not import: '+(e.message||e));}
   }
   pick();
+}
+
+/* ---------------- Document ingest integrations (entry points) ---------------- */
+const DRIVE_CLIENT_ID='', DRIVE_API_KEY='', FORMSG_URL='';
+function openDriveImport(){
+  const configured=DRIVE_CLIENT_ID&&DRIVE_API_KEY;
+  defModal({title:'Import from Google Drive (external)',width:560,body:`
+    <p class="muted" style="font-size:13px;margin:0 0 12px">Bring documents in from an external party's Google Drive (for example a contractor's), via the Google Picker with their own sign-in.</p>
+    ${configured?`<p style="font-size:13px">Connected. Choose files to import into this contract.</p><button class="btn primary" onclick="alert('Prototype — would open the Google Picker and import the selected files through the Rectify API /api/drive/import.')">Open Google Picker</button>`:`<div class="flag">⚙ <span><b>Not configured yet.</b> Create a Google Cloud OAuth client ID + API key, add this site as an authorised JavaScript origin, then set them in the app config and backend env. The import runs through the Rectify API's <code>/api/drive/import</code> endpoint — scaffolded in <code>backend/</code>, see <code>ARCHITECTURE.md</code>.</span></div>`}
+  `,footer:`<button class="btn" data-close>Close</button>`});
+}
+function openFormSG(){
+  const configured=!!FORMSG_URL;
+  defModal({title:'Submit internal documents via FormSG (WOG)',width:560,body:`
+    <p class="muted" style="font-size:13px;margin:0 0 12px">Internal LTA documents are submitted from your WOG laptop through a FormSG form — the WOG-approved channel — and flow into Rectify automatically.</p>
+    ${configured?`<a class="btn primary" href="${esc(FORMSG_URL)}" target="_blank" rel="noopener">Open the FormSG form</a>`:`<div class="flag">⚙ <span><b>Not configured yet.</b> Create a Storage-mode FormSG form (contract number, category, file upload), point its webhook at the Rectify API's <code>/api/formsg/webhook</code>, and set the form URL here plus <code>FORMSG_SECRET_KEY</code> in the backend. Submissions are decrypted server-side and stored to object storage — see <code>ARCHITECTURE.md</code>.</span></div>`}
+  `,footer:`<button class="btn" data-close>Close</button>`});
 }
 
 applyRoleVisibility();

@@ -1,0 +1,18 @@
+{
+  "name": "rectify-api",
+  "version": "2.0.0",
+  "description": "Rectify 2.0 production API — contract-scoped defects/documents, S3 storage, Google Drive + FormSG ingest.",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "server.js",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.js" },
+  "dependencies": {
+    "express": "^4.19.2",
+    "@aws-sdk/client-s3": "^3.600.0",
+    "@aws-sdk/s3-request-presigner": "^3.600.0",
+    "@opengovsg/formsg-sdk": "^0.11.0",
+    "pg": "^8.12.0"
+  }
+}
