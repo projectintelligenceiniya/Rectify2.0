@@ -50,11 +50,12 @@
     return user;
   };
 
-  /* The certificate shows how many defects are open, across every discipline and contractor. */
+  /* The certificate shows how many defects are open, across every discipline and contractor.
+   * The module's own made-up sample defects are not counted. */
   const reload = DT.app.reload;
   DT.app.reload = async () => {
     await reload();
-    const s = DT.domain.summarize(DT.domain.deriveAll(Array.from(DT.state.raw.values()), U.isoToday(), DT.state.contractors));
+    const s = DT.domain.summarize(DT.domain.deriveAll(Array.from(DT.state.raw.values()).filter((d) => !d.sample), U.isoToday(), DT.state.contractors));
     tell({ type: 'summary', total: s.total, open: s.open, safetyOpen: s.safetyOpen });
   };
 

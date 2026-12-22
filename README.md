@@ -10,15 +10,16 @@ management across LTA, contractors and operators.
 
 ## What's here
 
-- `index.html` — the app. The Overview is the TCCC certificate; every row opens its item, laid out
-  as that item's attachment sheet with its files below.
+- `index.html` — the app. The Overview is a blank TCCC certificate that LTA fills in, one per contract.
+  It saves while typing. Every row opens its item, laid out as that item's attachment sheet with its files below.
+  A completed certificate is shown as a read-only sample under the form and on every item.
 - `server.js` — serves the app and its API, and enforces role and contract access.
 - `lib/drive.js` — read-only Google Drive connector. `lib/store.js` — demo file store.
 - `lib/scan.js` — screening gate (demo check only). See `CONNECTORS.md`.
-- `certificate.js` — the TCCC certificate: contract, contractor, the 14 items, the rows of each
-  attachment sheet and the signature positions. The Overview and every item page are drawn from it.
-  **This copy is sample data.** Replace it with the real contract's file when you run the app, and do
-  not commit the real one to a public repository.
+- `certificate.js` — the blank form (items, signature positions) and the rules for saving a certificate,
+  shared by the page and the server. It holds no contract details.
+- `sample.js` — the completed certificate shown as the sample. **This copy is made up.** To show a real
+  certificate as the sample, replace it where you run the app, and do not commit the real one here.
 - `defects/` — the original Rectify defect module, shown in a frame under B8. `defects/host.js` is the
   only added logic: it passes the role, uploaded registers, open-defect totals and saved files.
   Defects are kept in each browser (IndexedDB), as in the original.
@@ -38,7 +39,8 @@ npm test
 npm run check:drive -- "https://drive.google.com/drive/folders/…"   # test a shared link
 ```
 
-When the page runs without this server (for example on GitHub Pages), it falls back
+When the page runs without this server (for example on GitHub Pages), certificates are kept in the
+visitor's own browser, and it falls back
 to the Supabase test project's file storage and Drive import is unavailable.
 
 ## Google Drive
@@ -60,6 +62,7 @@ it. Re-importing a changed file creates a new revision, which must be released a
 
 | | LTA | Admin | Contractor | Operator |
 |---|---|---|---|---|
+| Create and fill in a certificate | ✓ | ✓ | | |
 | Connect a folder | ✓ | ✓ | ✓ | |
 | Disconnect a folder | ✓ | ✓ | Own only | |
 | Browse, view and import | ✓ | ✓ | ✓ | |

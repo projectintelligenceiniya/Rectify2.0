@@ -15,7 +15,7 @@ WORKDIR /app
 # The app page and its API are served by a dependency-free Node server.
 COPY package.json ./
 COPY server.js ./
-COPY index.html sorter.js certificate.js ./
+COPY index.html sorter.js certificate.js sample.js ./
 COPY lib ./lib
 COPY vendor ./vendor
 COPY defects ./defects

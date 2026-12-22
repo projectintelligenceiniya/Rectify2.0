@@ -6,6 +6,7 @@ const fs = require('fs');
 const { pipeline } = require('stream/promises');
 const path = require('path');
 const { createDrive, parseLink, DriveError, FOLDER } = require('./lib/drive');
+const { saveCertificate, deleteCertificate } = require('./certificate');
 const { createScanner } = require('./lib/scan');
 const { createStore, TooLargeError } = require('./lib/store');
 
@@ -20,12 +21,16 @@ const USERS = {
   admin: { name: 'System Admin', org: 'LTA', role: 'admin', contracts: ['T301', 'T302', 'T303'] }
 };
 const PERMISSIONS = {
+  'certificate.edit': ['lta', 'admin'],
   'source.connect': ['lta', 'admin', 'contractor'],
   'source.manage': ['lta', 'admin'],
   'source.browse': ['lta', 'admin', 'contractor'],
   'document.add': ['lta', 'admin', 'contractor'],
   'document.release': ['lta']
 };
+
+// Contracts that belong to particular accounts from the start.
+const OWNED = new Set(Object.values(USERS).flatMap(u => u.contracts));
 
 // Every file is filed under one TCCC item, B1 to B14.
 const SECTIONS = Array.from({ length: 14 }, (_, i) => 'b' + (i + 1));
@@ -41,11 +46,32 @@ function createApp({ drive, store, scan = createScanner() }) {
   // so a connected folder cannot be used to reach anything outside it.
   const listed = new Map();
 
+  // Demo rule: every demo account can open a contract created in the app. In production,
+  // an administrator grants access to each new contract.
+  function account(role) {
+    const created = db.certificates.map(c => c.contract).filter(c => c && !OWNED.has(c));
+    return { ...USERS[role], contracts: [...USERS[role].contracts, ...created] };
+  }
+  const inUse = contract => ['sources', 'links', 'documents'].some(k => db[k].some(r => r.contract === contract));
+  const mayOpen = (user, c) => (c.contract ? user.contracts.includes(c.contract) : PERMISSIONS['certificate.edit'].includes(user.role));
+  async function storeCertificate(req, id) {
+    const user = currentUser(req);
+    requirePermission(user, 'certificate.edit');
+    const existing = id && db.certificates.find(c => c.id === id);
+    if (existing && !mayOpen(user, existing)) throw new HttpError(404, 'NOT_FOUND', 'Not found.');
+    const certificate = saveCertificate(db.certificates, id, await readJson(req, 500000), {
+      newId: () => crypto.randomUUID(), user: user.name, inUse,
+      mayUse: contract => user.contracts.includes(contract) || (!OWNED.has(contract) && !inUse(contract))
+    });
+    save();
+    return { certificate };
+  }
+
   function currentUser(req) {
     const sid = (req.headers.cookie || '').match(/(?:^|;\s*)rectify_sid=([\w-]+)/);
-    const user = sid && sessions.get(sid[1]);
-    if (!user) throw new HttpError(401, 'SIGNED_OUT', 'Your session has ended. Reload the page.');
-    return user;
+    const role = sid && sessions.get(sid[1]);
+    if (!role) throw new HttpError(401, 'SIGNED_OUT', 'Your session has ended. Reload the page.');
+    return account(role);
   }
   function requirePermission(user, action) {
     if (!PERMISSIONS[action].includes(user.role)) throw new HttpError(403, 'FORBIDDEN', 'Your role is not allowed to do this.');
@@ -148,9 +174,24 @@ function createApp({ drive, store, scan = createScanner() }) {
       const { role } = await readJson(req);
       if (!Object.hasOwn(USERS, role)) throw new HttpError(400, 'BAD_ROLE', 'Unknown demo role.');
       const sid = crypto.randomUUID();
-      sessions.set(sid, USERS[role]);
+      sessions.set(sid, role);
       res.setHeader('Set-Cookie', `rectify_sid=${sid}; Path=/; HttpOnly; SameSite=Strict`);
-      return { user: USERS[role], drive: { mode: drive.mode, accountEmail: drive.accountEmail } };
+      return { user: account(role), drive: { mode: drive.mode, accountEmail: drive.accountEmail } };
+    },
+
+    'GET /api/certificates': req => {
+      const user = currentUser(req);
+      return { certificates: db.certificates.filter(c => mayOpen(user, c)) };
+    },
+    'POST /api/certificates': req => storeCertificate(req, null),
+    'POST /api/certificates/:id': (req, _res, id) => storeCertificate(req, id),
+    'DELETE /api/certificates/:id': (req, _res, id) => {
+      const user = currentUser(req);
+      requirePermission(user, 'certificate.edit');
+      if (!db.certificates.some(c => c.id === id && mayOpen(user, c))) throw new HttpError(404, 'NOT_FOUND', 'Not found.');
+      deleteCertificate(db.certificates, id, inUse);
+      save();
+      return { ok: true };
     },
 
     'GET /api/sources': req => {
@@ -335,7 +376,7 @@ function createApp({ drive, store, scan = createScanner() }) {
     } catch (e) {
       if (res.headersSent) return res.destroy();
       if (e instanceof TooLargeError) return sendJson(res, 413, { code: 'TOO_LARGE', error: `Files must be ${MAX_FILE_MB} MB or smaller.` });
-      if (e instanceof HttpError || e instanceof DriveError) return sendJson(res, e.status, { code: e.code, error: e.message });
+      if (e instanceof HttpError || e instanceof DriveError || e.status) return sendJson(res, e.status, { code: e.code, error: e.message });
       console.error(e);
       sendJson(res, 500, { code: 'SERVER_ERROR', error: 'Something went wrong in Rectify. Try again.' });
     }
@@ -360,7 +401,7 @@ function sendJson(res, status, body) {
 
 // Only these files and folders are public.
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript' };
-const PUBLIC = /^\/(index\.html|sorter\.js|certificate\.js|vendor\/[\w.-]+|defects\/([\w-]+\.(html|js|css)|js\/[\w-]+\.js))$/;
+const PUBLIC = /^\/(index\.html|sorter\.js|certificate\.js|sample\.js|vendor\/[\w.-]+|defects\/([\w-]+\.(html|js|css)|js\/[\w-]+\.js))$/;
 function serveStatic(pathname, res) {
   const file = pathname === '/' ? '/index.html' : pathname;
   const type = TYPES[path.extname(file)];

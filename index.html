@@ -470,7 +470,7 @@
   .paper button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
   .paper [data-to]{cursor:pointer}
   .paper tr[data-to]:hover,.paper td[data-to]:hover,.paper tr.on{background:#dff1ee}
-  .paper tr[data-to] button::after,.paper td[data-to] button.arrow::after{content:' ›';color:var(--brand);font-weight:700}
+  .paper tr[data-to] button:not(.tick)::after,.paper td[data-to] button.arrow::after{content:' ›';color:var(--brand);font-weight:700}
   .paper button:focus-visible{outline:2px solid var(--brand-accent);outline-offset:3px}
   .paper .live{display:flex;gap:8px;align-items:center;font-size:13.5px}
   .paper .sign{height:84px;vertical-align:top;width:50%}
@@ -486,6 +486,32 @@
     .paper .hide-s{display:none}
     #view-defects iframe{height:78vh}
   }
+  /* ---- Filling in the certificate ---- */
+  .cert-bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;max-width:940px;margin-bottom:12px}
+  .cert-bar select{height:40px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:#fff;font:inherit;max-width:340px}
+  .save-note{font-size:13.5px;color:var(--ink-2)}.save-note.bad{color:var(--bad);font-weight:600}
+  .paper [data-f]{font:inherit;color:inherit;width:100%;border:0;border-bottom:1px dashed #7d9196;background:#f1f8f7;padding:5px 7px;border-radius:3px 3px 0 0;display:block;resize:none;field-sizing:content;min-height:31px}
+  .paper [data-f]:hover{background:#e4f2ef}
+  .paper [data-f]:focus{outline:2px solid var(--brand-accent);outline-offset:0;background:#fff}
+  .paper .tccc-no{display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap}
+  .paper .tccc-no [data-f]{width:52px;text-align:center}
+  .paper .tick{width:100%;min-height:32px;text-align:center;border:1px dashed #7d9196;border-radius:4px;background:#f1f8f7}
+  .paper .tick:hover{background:#dff1ee}
+  .paper .tick[aria-pressed=true]{background:#fff;border-color:transparent;font-weight:700}
+  .paper .signers{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:8px;font-size:12.5px;color:var(--ink-2)}
+  .paper .signers .val{display:block;min-height:21px;border-bottom:1px solid #1d2a30;color:#111;font-size:14px}
+  .choice{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .choice button{border:0;background:#fff;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
+  .choice button+button{border-left:1px solid var(--line)}
+  .choice button[aria-pressed=true]{background:var(--brand);color:#fff;font-weight:600}
+  details.sample{max-width:940px;margin-top:22px;border:1px solid var(--line);border-radius:10px;background:#fbf8ef}
+  details.sample>summary{cursor:pointer;padding:13px 16px;font-weight:600;font-size:15px}
+  details.sample>summary span{font-weight:400;color:var(--ink-2)}
+  details.sample>div{padding:0 14px 14px}
+  #itemSheet>details.b8-sheet{border:1px solid var(--line);border-radius:10px;background:#fff}
+  #itemSheet>details.b8-sheet>summary{cursor:pointer;padding:12px 16px;font-weight:600}
+  #itemSheet>details.b8-sheet>div{padding:0 14px 14px}
+  @media(max-width:600px){.paper{overflow-x:auto}.paper .signers{grid-template-columns:1fr}.paper .tccc-no{white-space:normal;flex-wrap:wrap}}
 </style>
 </head>
 <body data-role="lta">
@@ -556,16 +582,9 @@
 <script src="vendor/xlsx.full.min.js"></script>
 <script src="sorter.js"></script>
 <script src="certificate.js"></script>
+<script src="sample.js"></script>
 <script>
-/* ---------------- Synthetic data (EWL Rail Depot) ----------------
-   Model: ONE TCCC package per contract. The contract number is the unique key. */
-const PKG = {contract:CERTIFICATE.contract, tccc:"TCCC-"+CERTIFICATE.contract, name:CERTIFICATE.title};
-// Each contract = one TCCC package, keyed by contract number
-const CONTRACTS = [
-  {contract:"T301", tccc:"TCCC-T301", name:"EWL Rail Depot — Main Handover", readiness:72, status:"Blocked", statusType:"bad", scope:"Depot building, M&E, air compressors, fire protection", target:"24 days"},
-  {contract:"T302", tccc:"TCCC-T302", name:"EWL Depot — E&M Systems", readiness:41, status:"In progress", statusType:"warn", scope:"SCADA, power distribution, HVAC", target:"68 days"},
-  {contract:"T303", tccc:"TCCC-T303", name:"EWL Depot — Civil Structures", readiness:12, status:"Preparing", statusType:"muted", scope:"Civil works, drainage, external works", target:"— (not set)"}
-];
+/* ---------------- Made-up documents and systems, shown as samples ---------------- */
 const DOCS = [
   {ref:"OM-001", title:"Air Compressor O&M Manual", cat:"B4", sys:"Air Compressors", rev:"R03", tr:"T-1042", status:"Under review", st:"info", owner:"Operator", due:"awaiting response", cls:"Official (Closed)", rel:"Approved — LTA & Operator", hot:true},
   {ref:"OM-002", title:"Fire Hydrant Manual", cat:"B4", sys:"Fire Protection", rev:"R02", tr:"T-1051", status:"Under review", st:"info", owner:"Operator", due:"2 days", cls:"Official (Closed)", rel:"Approved — Operator"},
@@ -591,28 +610,6 @@ const SYSTEMS = [
   {n:"Drainage", links:["B5 Drawings","B10 QA/QC"], open:"As-built review overdue", ready:false}
 ];
 const _dT=new Date();const _dIso=d=>d.toISOString().slice(0,10);const _dAdd=n=>{const d=new Date(_dT);d.setDate(d.getDate()+n);return _dIso(d);};
-const ACTIONS = {
-  lta:[
-    {t:"Review Fire Hydrant Manual (OM-002) R02", sub:"Operator raised comments · Fire Protection", due:"Due in 2 days", pri:"med", ref:"OM-002"},
-    {t:"Authorise external release — QA/QC Certificate (QA-001)", sub:"Classification approved · release decision required", due:"Pending", pri:"med", ref:"QA-001"},
-    {t:"As-built drawing review overdue (AB-001)", sub:"Operator holding review · escalate", due:"Overdue", pri:"high", ref:"AB-001"},
-    {t:"Accept revision — Air Compressor O&M R03 (OM-001)", sub:"1 unresolved Operator comment on p.12", due:"Blocked", pri:"high", ref:"OM-001"},
-    {t:"Formal acceptance — Contract T301 (TCCC-T301)", sub:"Opens when safety defects are closed and attachments are complete", due:"Blocked", pri:"high", ref:null, view:"acceptance"}
-  ],
-  contractor:[
-    {t:"Resubmit Architectural Drawings (AB-001)", sub:"Returned for revision R04 · Depot Building", due:"Overdue", pri:"high", ref:"AB-001"},
-    {t:"Respond to comment — Air Compressor O&M R03", sub:"Operator p.12: preventive maintenance interval", due:"Due in 1 day", pri:"high", ref:"OM-001"},
-    {t:"Submit Mechanical System Manual (OM-003)", sub:"Required deliverable not yet submitted · HVAC", due:"Overdue", pri:"high", ref:"OM-003"},
-    {t:"Fix open safety-related defects", sub:"Outstanding / Defect Module · blocking handover", due:"Overdue", pri:"high", ref:null, view:"b8"},
-    {t:"Classify SCADA Software Licence (SL-001)", sub:"Draft awaiting submission", due:"—", pri:"low", ref:"SL-001"}
-  ],
-  operator:[
-    {t:"Review Fire Hydrant Manual (OM-002) R02", sub:"Technical content review · Fire Protection", due:"Due in 2 days", pri:"med", ref:"OM-002"},
-    {t:"Complete as-built drawing review (AB-001)", sub:"Architectural Drawings R04 · overdue", due:"Overdue", pri:"high", ref:"AB-001"},
-    {t:"Review Spares Provision List (SP-001)", sub:"Depot M&E spares", due:"Due in 5 days", pri:"low", ref:"SP-001"},
-    {t:"Review As-built Drainage Drawings (AB-002)", sub:"Drainage · technical review", due:"Due in 3 days", pri:"med", ref:"AB-002"}
-  ]
-};
 const COMMENTS = {
   "OM-001":[
     {who:"Operator — T. Lim", loc:"Page 12 of 48", meta:"2 days ago", body:"Please clarify the preventive maintenance interval. The table lists 3 months but section 4.2 says 6 months.", state:"open", shared:true},
@@ -646,47 +643,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function role(){return document.body.dataset.role}
 
 /* ---------------- Views ---------------- */
-function renderActions(){
-  const list=ACTIONS[role()]||[];
-  const items=list.map(a=>`
-    <div class="action-item pri-${a.pri}" onclick="${a.ref?`openReview('${a.ref}')`:`go('${a.view}')`}">
-      <div class="amark"></div>
-      <div class="atext"><div class="at">${a.t}</div><div class="asub">${a.sub}</div></div>
-      <div class="adue">${a.due==='Overdue'||a.due==='Blocked'?chipFor('bad',a.due):`<span class="muted">${a.due}</span>`}</div>
-    </div>`).join("");
-  $("#view-actions").innerHTML=`
-    <div class="page-head"><div><div class="crumb">${ROLE_META[role()].role} · Contract ${PKG.contract}</div><h1>My Actions</h1>
-    <p>Everything waiting on you across ${PKG.tccc}. Each item has one clearly identified next-action owner.</p></div></div>
-    <div class="card"><div class="ch"><h3>${list.length} open items</h3>
-    <span class="muted" style="font-size:12px">${list.filter(a=>a.due==='Overdue').length} overdue</span></div>
-    <div>${items||'<div class="empty"><h3>Nothing waiting on you</h3><p>All your actions on this package are complete.</p></div>'}</div></div>`;
-}
-
-function renderPackages(){
-  $("#view-packages").innerHTML=`
-    <div class="page-head"><div><div class="crumb">EWL Rail Depot programme</div><h1>Contracts</h1>
-    <p>Each contract has exactly one TCCC package. The contract number is its unique key — used for the certificate and for user access.</p></div>
-    <button class="btn primary" onclick="alert('Prototype — would register a new contract and open its single TCCC package (scope, target date, stakeholders, applicable categories).')">+ New contract</button></div>
-    <div class="three">
-    ${CONTRACTS.map(p=>`
-      <div class="card"><div class="cb">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start">
-          <div><span class="ref">Contract ${p.contract}</span></div>${chipFor(p.statusType,p.status)}
-        </div>
-        <h3 style="margin:11px 0 2px;font-size:15px">${p.name}</h3>
-        <div class="muted" style="font-size:11.5px;margin-bottom:8px">TCCC package: <b style="color:var(--ink-2)">${p.tccc}</b></div>
-        <p class="muted" style="font-size:12.5px;margin:0 0 14px">${p.scope}</p>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-          <div class="pbar ${p.readiness<50?'b-warn':''}" style="flex:1"><i style="width:${p.readiness}%"></i></div>
-          <b style="font-size:13px">${p.readiness}%</b>
-        </div>
-        <div class="muted" style="font-size:12px">Target: ${p.target}</div>
-        <button class="btn sm" style="margin-top:13px;width:100%" onclick="${p.contract==='T301'?"go('overview')":"alert('Prototype — would open Contract '+'"+p.contract+"'+' command centre.')"}">Open command centre</button>
-      </div></div>`).join("")}
-    </div>
-    <div class="flag" style="margin-top:14px">▣ <span>One contract → one TCCC package → the standard B1–B14 categories. The contract number (e.g. <b>T301</b>) is unique and is the key for documents, readiness and user access accounts.</span></div>`;
-}
-
+let docSampleOpen=false;
 let docFilter={q:"",status:"",cat:""};
 function renderDocuments(){
   const cats=[...new Set(DOCS.map(d=>d.cat))].sort();
@@ -708,9 +665,10 @@ function renderDocuments(){
       <td class="${d.overdue?'owner-overdue':''}">${d.owner} · ${d.due}</td>
     </tr>`).join("");
   $("#view-documents").innerHTML=`
-    <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc} · Document register</div><h1>All files</h1>
-    <p>Every required document and every file, across all TCCC items.</p></div>
+    <div class="page-head"><div><h1>All files</h1>
+    <p>Every file of this contract, across all TCCC items.</p></div>
     <div style="display:flex;gap:9px"><button class="btn" id="docFormsg">Submit internal docs (FormSG)</button></div></div>
+    <details class="sample" style="max-width:none;margin:0 0 16px" id="docSample" ${docSampleOpen?'open':''}><summary>Sample: a document register <span>(made-up documents)</span></summary><div>
     <div class="filterbar">
       <div class="fsearch-wrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
       <input class="fsearch" id="docSearch" placeholder="Search register…" value="${esc(docFilter.q)}"></div>
@@ -722,7 +680,8 @@ function renderDocuments(){
     <div class="card"><div class="tbl-wrap"><table class="tbl rows">
       <thead><tr><th>Ref</th><th>Document</th><th>Cat</th><th>System</th><th>Rev</th><th>Transmittal</th><th>Status</th><th>Next action</th></tr></thead>
       <tbody>${body||'<tr><td colspan="8"><div class="empty"><h3>No documents match</h3><p>Try clearing the filters.</p></div></td></tr>'}</tbody>
-    </table></div></div>`;
+    </table></div></div></div></details>`;
+  $("#docSample").ontoggle=e=>{docSampleOpen=e.target.open;};
   const fb=$("#docFormsg");if(fb)fb.onclick=openFormSG;
   $("#docSearch").addEventListener("input",e=>{docFilter.q=e.target.value;const p=e.target.selectionStart;renderDocuments();const el=$("#docSearch");el.focus();el.setSelectionRange(p,p)});
   $("#docStatus").addEventListener("change",e=>{docFilter.status=e.target.value;renderDocuments()});
@@ -731,7 +690,7 @@ function renderDocuments(){
 
 function renderSystems(){
   $("#view-systems").innerHTML=`
-    <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc}</div><h1>Systems &amp; Assets</h1>
+    <div class="page-head"><div><div class="crumb">Sample data</div><h1>Systems &amp; Assets</h1>
     <p>A master register linking each system to all its requirements — one asset, many TCCC categories, no duplicated documents.</p></div></div>
     <div class="card"><div class="tbl-wrap"><table class="tbl">
     <thead><tr><th style="width:170px">System / asset</th><th>Linked requirements</th><th>Open items</th><th style="width:130px">Handover-ready?</th></tr></thead>
@@ -773,7 +732,7 @@ function renderAccess(){
     return;
   }
   ensureAcctIds();
-  const contractOpts=CONTRACTS.map(c=>`<option value="${c.contract}">${c.contract} — ${c.name}</option>`).join("");
+  const contractOpts=[...new Set([...certificates.map(c=>c.contract).filter(Boolean),...ACCOUNTS.map(a=>a.contract)])].map(c=>`<option>${esc(c)}</option>`).join("");
   const pending=ACCOUNTS.filter(a=>a.status!=='Active'&&a.status!=='Suspended');
   const pendingCard=pending.length?`
     <div class="card" style="margin-bottom:16px;border-color:#f0dcb4"><div class="ch"><h3>Access requests awaiting approval</h3><span class="chip c-warn"><span class="cd"></span>${pending.length} pending</span></div>
@@ -819,7 +778,7 @@ function renderAccess(){
         </select></div>
         <button class="btn primary" onclick="addAccount()">Create &amp; grant</button>
       </div>
-      <div class="flag" style="margin-top:12px">⚷ <span>Access is enforced on the backend for every request, keyed on <b>contract number</b> + organisation + document permissions — not just hidden in the UI. An account scoped to ${CONTRACTS[0].contract} cannot see ${CONTRACTS[1].contract}, and only the Admin role may reach this screen.</span></div>
+      <div class="flag" style="margin-top:12px">⚷ <span>Access is enforced on the backend for every request, keyed on <b>contract number</b> + organisation + document permissions — not just hidden in the UI. An account scoped to one contract cannot see another, and only the Admin role may reach this screen.</span></div>
     </div></div>
     <div class="card"><div class="ch"><h3>All accounts</h3><span class="muted" style="font-size:12px">${ACCOUNTS.length} total · ${ACCOUNTS.filter(a=>a.status==='Active').length} active</span></div>
     <div class="tbl-wrap"><table class="tbl">
@@ -973,19 +932,23 @@ function renderCurrent(){
   renderSheet();
   renderFilesPanel();
 }
-function go(view){
-  if(view!==currentView)lineFilter=null;
+// `showSample`: open the sample on that tab and bring it into view.
+function go(view,showSample=false){
+  if(view!==currentView){lineFilter=null;extraRows=0;}
+  sampleOpen=showSample;
   currentView=view;
   const button=$(`.nav-item[data-view="${currentView}"]`);
   if(button&&button.closest('#moreList'))showMore(true);
   renderCurrent();
   $("#content").scrollTop=0;
+  if(showSample){const s=$("#itemSheet .sample");if(s)s.scrollIntoView({block:"start"});}
   if(button)button.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)go(b.dataset.view)});
 
 // `fromModule`: the account was switched inside the defect module, so it is already up to date.
 async function setRole(next,fromModule){
+  if(fromModule)await saveNow();else if(!await leaveCertificate())return;
   if(api){
     try{await signIn(next);}
     catch(err){alert('Could not switch role: '+err.message);return;}
@@ -994,8 +957,9 @@ async function setRole(next,fromModule){
   document.body.dataset.role=next;
   const m=ROLE_META[next];
   $("#uName").textContent=m.name;$("#uRole").textContent=m.role;$("#avatar").textContent=m.av;
-  $("#navActions").textContent=(ACTIONS[next]||[]).length||"";
   applyRoleVisibility();
+  await loadCertificates();
+  workOutProgress();
   if(!fromModule)loadDefectModule();
   renderCurrent();
   refreshFiles();
@@ -1011,52 +975,232 @@ const SUPABASE_KEY='sb_publishable_8aQhUztYg_p43OgDaICPZg_q-_7_Lic';
 let sb=null;
 try{ if(window.supabase&&SUPABASE_URL&&SUPABASE_KEY){ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);} }catch(e){ console.warn('Supabase init failed',e); }
 /* ---------------- The TCCC certificate: menu, form, attachment sheets and files ---------------- */
-const ITEMS=CERTIFICATE.items.map(i=>({...i,id:i.code.toLowerCase(),lines:i.lines||[]}));
+const ITEMS=Certificate.FORM.items;
 const itemById=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 const itemOptions=(selected,blank='')=>(blank?`<option value="">${blank}</option>`:'')+ITEMS.map(i=>`<option value="${i.id}" ${i.id===selected?'selected':''}>${i.code} ${esc(i.name)}</option>`).join('');
 const longDate=iso=>new Date(iso+'T00:00').toLocaleDateString('en-SG',{day:'numeric',month:'long',year:'numeric'});
+const plural=(n,word)=>`${n.toLocaleString()} ${word}${n===1?'':'s'}`;
+const sample=Certificate.clean(SAMPLE);
 let currentView='overview';
 let filed={documents:[],links:[]};
-let defectSummary=null; // Sent by the defect module: { total, open, safetyOpen }
+let defectSummary=null; // Sent by the defect module: { total, open, safetyOpen }, without its sample defects
 
-/* ---- How complete each item is, worked out from its files and the defect module ---- */
-const allFiles=()=>[...filed.documents.map(d=>({...d,kind:'documents'})),...filed.links.map(l=>({...l,kind:'links'}))];
+/* ---- Certificates: one per contract, filled in by LTA and saved while typing ---- */
+let certificates=[];
+let cert=Certificate.clean(); // The certificate on screen. It has no id until something is filled in.
+const canFill=()=>can('certificate');
+const thisBrowserOnly=()=>!api||api.drive.mode==='claude';
+const LOCAL_KEY='rectify-certificates', OPEN_KEY='rectify-open-certificate';
+const readLocal=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
+const writeLocal=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch(e){console.warn('Browser storage is not available',e);}};
+
+/* Without a Rectify server the certificates stay in this browser. */
+async function certificateApi(method,id,body){
+  if(api)return callApi(method,'certificates'+(id?'/'+id:''),body);
+  const list=readLocal(LOCAL_KEY,[]);
+  if(method==='GET')return {certificates:canFill()?list:list.filter(c=>c.contract)};
+  const never=()=>false;
+  let certificate;
+  if(method==='DELETE')Certificate.deleteCertificate(list,id,never);
+  else certificate=Certificate.saveCertificate(list,id,body,{newId:()=>crypto.randomUUID(),user:ROLE_META[role()].name,inUse:never,mayUse:()=>true});
+  writeLocal(LOCAL_KEY,list);
+  return {certificate};
+}
+async function loadCertificates(){
+  try{({certificates}=await certificateApi('GET'));}
+  catch(e){certificates=[];alert('Could not load the certificates: '+e.message);}
+  const wanted=cert.id||readLocal(OPEN_KEY,null);
+  const found=certificates.find(c=>c.id===wanted)||certificates.at(-1);
+  if(found)showCertificate(found);
+  else if(cert.id||!canFill())showCertificate(null);
+}
+function showCertificate(c){
+  cert=c?structuredClone(c):Certificate.clean();
+  if(c)writeLocal(OPEN_KEY,c.id);
+  lineFilter=null;saveNote='';saveFailed=false;
+}
+let saveTimer=null, saving=Promise.resolve(), saveNote='', saveFailed=false;
+function noteSave(text,failed=false){
+  saveNote=text;saveFailed=failed;
+  $$(".save-note").forEach(el=>{el.textContent=text;el.classList.toggle('bad',failed);});
+}
+function changed(){
+  noteSave('Saving…');
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(saveNow,600);
+  paintProgress();
+}
+function saveNow(){
+  clearTimeout(saveTimer);
+  if(saveNote!=='Saving…')return saving;
+  const target=cert;
+  saving=saving.then(async()=>{
+    try{
+      const {certificate}=await certificateApi('POST',target.id,target);
+      const isNew=!target.id, renamed=isNew||(certificates.find(c=>c.id===certificate.id)||{}).contract!==certificate.contract;
+      // Only these two are copied back, so text being typed is never replaced.
+      target.id=certificate.id;target.updatedAt=certificate.updatedAt;
+      certificates=isNew?[...certificates,certificate]:certificates.map(c=>c.id===certificate.id?certificate:c);
+      if(target!==cert)return;
+      writeLocal(OPEN_KEY,cert.id);
+      noteSave(thisBrowserOnly()?'Saved in this browser only':'Saved');
+      if(renamed){renderCertificateBar();paintProgress();}
+    }catch(e){if(target===cert)noteSave('Not saved: '+e.message,true);}
+  });
+  return saving;
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow();});
+/* Leaving a certificate that could not be saved needs a decision. */
+async function leaveCertificate(){
+  await saveNow();
+  return !saveFailed||askFirst('The last changes to this certificate are not saved. Leave without them?','Leave');
+}
+async function newCertificate(){
+  if(!await leaveCertificate())return;
+  showCertificate(null);go('overview');
+  const first=$("[data-f=contract]");if(first)first.focus();
+}
+async function openCertificate(id){
+  if(!await leaveCertificate()){renderCertificateBar();return;}
+  showCertificate(certificates.find(c=>c.id===id));go('overview');
+}
+async function removeCertificate(){
+  if(!await askFirst(`Delete the certificate ${cert.contract?'for '+cert.contract:'without a contract number'}? This cannot be undone.`,'Delete'))return;
+  try{await saveNow();await certificateApi('DELETE',cert.id);}catch(e){alert(e.message);return;}
+  certificates=certificates.filter(c=>c.id!==cert.id);
+  showCertificate(certificates.at(-1)||null);go('overview');
+}
+const certificateName=c=>`${c.contract||'No contract number yet'}${c.title?': '+c.title:''}`;
+/* Files belong to a contract, so its number has to be there first. */
+function hasContract(){
+  if(cert.contract&&cert.id&&!saveFailed)return true;
+  alert(canFill()?'Fill in the contract number on the certificate first.':'LTA has not created a certificate for this contract yet.');
+  return false;
+}
+
+/* ---- Blanks: an input for LTA, plain text for everyone else ---- */
+function blank(path,value,label,edit,type){
+  if(!edit)return type==='date'?(value?longDate(value):''):esc(value).replace(/\n/g,'<br>');
+  return type?`<input type="${type}" data-f="${path}" aria-label="${esc(label)}" value="${esc(value)}">`:`<textarea rows="1" data-f="${path}" aria-label="${esc(label)}">${esc(value)}</textarea>`;
+}
+function fillIn(path,value){
+  const keys=path.split('.'), last=keys.pop();
+  let at=cert;
+  for(const k of keys){if(at[k]===undefined)at[k]={text:'',remark:''};at=at[k];}
+  at[last]=path==='contract'?value.trim().toUpperCase():value;
+  if(keys[0]==='items'&&value.trim()&&!cert.items[keys[1]].attached)tick(keys[1],'yes');
+}
+function tick(id,attached){
+  cert.items[id].attached=attached;
+  $$(`[data-tick^="${id}:"]`).forEach(b=>{const on=b.dataset.tick===`${id}:${attached}`;b.setAttribute('aria-pressed',on);if(b.classList.contains('tick'))b.textContent=on?'√':'';});
+}
+$("#content").addEventListener('input',e=>{
+  if(!e.target.dataset.f)return;
+  if(e.target.dataset.f.startsWith('items.'))fillRowsUpTo(e.target.dataset.f);
+  fillIn(e.target.dataset.f,e.target.value);
+  changed();
+});
+function fillRowsUpTo(path){
+  const [,id,list,n]=path.split('.');
+  if(list==='rows')while(cert.items[id].rows.length<=+n)cert.items[id].rows.push({text:'',remark:''});
+}
+$("#content").addEventListener('keydown',e=>{ // Enter moves to the next blank, as on a form.
+  if(e.key!=='Enter'||e.target.tagName!=='TEXTAREA'||!e.target.dataset.f||e.target.dataset.f==='scope')return;
+  e.preventDefault();
+  const all=$$("[data-f]",$("#content")).filter(el=>el.offsetParent), next=all[all.indexOf(e.target)+1];
+  if(next)next.focus();
+});
+$("#content").addEventListener('click',e=>{
+  const b=e.target.closest('[data-tick]');if(!b)return;
+  e.stopPropagation();
+  const [id,value]=b.dataset.tick.split(':'), now=cert.items[id].attached===value?'':value;
+  tick(id,now);changed();
+  if(currentView===id)renderSheet();
+},true);
+
+/* ---- How complete each item is, worked out from the certificate, its files and the defect module ---- */
+const allFiles=()=>[...filed.documents.map(d=>({...d,kind:'documents'})),...filed.links.map(l=>({...l,kind:'links'}))].filter(f=>f.contract===cert.contract);
 const filesOf=id=>allFiles().filter(f=>f.section===id);
-function lineFiles(item,line,files){
-  if(line==='NIL')return [];
-  return item.lines.length===1?files:files.filter(f=>Sorter.fitsLine(line,f.title,f.location||''));
+const isNil=text=>/^nil\.?$/i.test(text.trim());
+/* Sheets are numbered in order, skipping items that are not attached. */
+const sheetNo=(c,id)=>c.items[id].attached==='yes'?ITEMS.filter(i=>c.items[i.id].attached==='yes').findIndex(i=>i.id===id)+1:'';
+function lineFiles(id,text,files){
+  if(!text.trim()||isNil(text))return [];
+  return cert.items[id].rows.filter(r=>r.text.trim()).length===1?files:files.filter(f=>Sorter.fitsLine(text,f.title,f.location||''));
 }
 let progress={};
 function workOutProgress(){
   const bySection=new Map(ITEMS.map(i=>[i.id,[]]));
   allFiles().forEach(f=>bySection.get(f.section).push(f));
-  ITEMS.forEach(item=>{
-    const files=bySection.get(item.id), counts=item.lines.map(l=>lineFiles(item,l,files).length);
-    const have=counts.filter(Boolean).length;
-    let state, label;
-    if(!item.sheet){state=files.length?'ok':'na';label=files.length?`${files.length.toLocaleString()} file${files.length===1?'':'s'} added`:'Not applicable';}
-    else if(item.id==='b8'){
-      const d=defectSummary;
-      state=!d?'none':d.safetyOpen?'bad':d.open?'warn':'ok';
-      label=!d?'Loading defects':d.safetyOpen?`${d.open} open, ${d.safetyOpen} safety related`:d.open?`${d.open} open`:'All defects closed';
-    }
-    else if(item.ends){state=item.ends<_dIso(new Date())?'ok':'warn';label=(state==='ok'?'Ended ':'Ends ')+longDate(item.ends);}
-    else if(item.lines[0]==='NIL'){state='ok';label='Nil';}
-    else{state=!have?'none':have===counts.length?'ok':'warn';label=!have?'No files yet':counts.length===1?'Files attached':`${have} of ${counts.length} rows have files`;}
-    progress[item.id]={state,label,counts,files:files.length};
+  ITEMS.forEach(({id})=>{
+    const {attached,rows,ends}=cert.items[id], files=bySection.get(id), counts=rows.map(r=>lineFiles(id,r.text,files).length);
+    const filled=rows.filter(r=>r.text.trim()), have=counts.filter(Boolean).length, d=defectSummary;
+    let state='none', label;
+    if(id==='b8'&&d&&d.safetyOpen){state='bad';label=`${d.open} open, ${d.safetyOpen} safety related`;}
+    else if(!attached)label=files.length?`${plural(files.length,'file')}, not ticked yet`:'Not filled in';
+    else if(attached==='no'){state=files.length?'warn':'na';label=files.length?`Not applicable, but has ${plural(files.length,'file')}`:'Not applicable';}
+    else if(id==='b8'){state=!d?'none':d.open?'warn':'ok';label=!d?'Loading defects':d.open?`${d.open} open`:d.total?'All defects closed':'No defects yet, samples not counted';}
+    else if(id==='b9'){state=!ends?'none':ends<_dIso(new Date())?'ok':'warn';label=!ends?'No end date yet':(state==='ok'?'Ended ':'Ends ')+longDate(ends);}
+    else if(!filled.length)label='Rows still blank';
+    else if(filled.every(r=>isNil(r.text))){state='ok';label='Nil';}
+    else{const due=filled.filter(r=>!isNil(r.text)).length;state=!have?'none':have===due?'ok':'warn';label=!have?'No files yet':due===1?'Files attached':`${have} of ${due} rows have files`;}
+    progress[id]={state,label,counts,files:files.length};
   });
+}
+/* What still stands between this certificate and the signatures. */
+function outstanding(){
+  const need=id=>cert.items[id].attached==='yes'&&(id==='b9'?!cert.items.b9.ends:id!=='b8'&&progress[id].state!=='ok');
+  return {
+    blanks:[['contract','contract number'],['seq','sequence number'],['title','description'],['contractor','contractor']].filter(([k])=>!cert[k].trim()).map(([,name])=>name),
+    undecided:ITEMS.filter(i=>!cert.items[i.id].attached), missing:ITEMS.filter(i=>need(i.id)), safety:defectSummary?defectSummary.safetyOpen:null
+  };
 }
 function paintProgress(){
   workOutProgress();
   $$("[data-count]").forEach(el=>{const n=progress[el.dataset.count].files;el.textContent=n?n.toLocaleString():'';});
   $$("[data-dot]").forEach(el=>{el.className='sdot '+progress[el.dataset.dot].state;el.hidden=progress[el.dataset.dot].state==='na';});
-  $$("[data-label]").forEach(el=>{el.textContent=progress[el.dataset.label].label;});
-  // Items marked Not Applicable show a remark only once someone files something there.
-  $$("[data-extra]").forEach(el=>{el.hidden=progress[el.dataset.extra].state==='na';});
-  $$(".nav-item.na").forEach(el=>el.classList.toggle("no-files",progress[el.dataset.view].state==='na'));
+  $$("[data-label]").forEach(el=>{const id=el.dataset.label, n=sheetNo(cert,id), {state,label}=progress[id];el.textContent=state==='na'?'':n?`Sheet ${n}: ${label}`:label;});
+  $$(".nav-item[data-view^=b]").forEach(el=>el.classList.toggle('no-files',progress[el.dataset.view].state==='na'));
+  $$("[data-mirror]").forEach(el=>{el.textContent=cert.contract||'(CONTRACT#)';});
+  $("#navActions").textContent=actionsFor(role()).length||'';
   if(currentView==='overview')paintStateLine();
   if(currentView==='acceptance')renderAcceptance();
-  if(itemById[currentView]){renderItemHead();renderSheet();}
+  if(currentView==='actions')renderActions();
+  if(itemById[currentView]){renderItemHead();paintSheet();}
+}
+
+/* ---- My Actions, worked out from the certificate on screen ---- */
+function actionsFor(who){
+  if(!cert.contract)return who==='lta'||who==='admin'?[{t:'Fill in the contract number',sub:'Files and defects can be added once the certificate has one',pri:'high',view:'overview'}]:[];
+  const o=outstanding(), list=[];
+  if(o.safety)list.push({t:`Close ${plural(o.safety,'safety-related defect')}`,sub:'Outstanding / Defect Module · blocks handover',pri:'high',view:'b8'});
+  if(who==='lta'||who==='admin'){
+    if(o.blanks.length)list.push({t:'Complete the top of the certificate',sub:'Still blank: '+o.blanks.join(', '),pri:'high',view:'overview'});
+    if(o.undecided.length)list.push({t:`Tick Attached or Not Applicable for ${plural(o.undecided.length,'item')}`,sub:o.undecided.map(i=>i.code).join(', '),pri:'med',view:'overview'});
+  }
+  if(who==='operator'){
+    const ready=filed.documents.filter(d=>d.contract===cert.contract&&d.released).length;
+    if(ready)list.push({t:`Review ${plural(ready,'released file')}`,sub:'Released to you by LTA',pri:'med',view:'documents'});
+  }else o.missing.forEach(i=>list.push({t:`${i.code} ${i.name}`,sub:progress[i.id].label,pri:'low',view:i.id}));
+  if(who==='lta'){
+    const held=filed.documents.filter(d=>d.contract===cert.contract&&!d.released&&d.scan.result==='passed').length;
+    if(held)list.push({t:`Release ${plural(held,'file')} to the Operator`,sub:'The Operator cannot see them yet',pri:'med',view:'documents'});
+  }
+  return list;
+}
+function renderActions(){
+  const list=actionsFor(role());
+  $("#view-actions").innerHTML=`<div class="page-head"><div><h1>My Actions</h1><p>${cert.contract?`What ${esc(cert.contract)} still needs from you.`:'No contract number has been filled in yet.'}</p></div></div>
+    <div class="card">${list.map((a,n)=>`<div class="action-item pri-${a.pri}" data-n="${n}" role="button" tabindex="0"><div class="amark"></div><div class="atext"><div class="at">${esc(a.t)}</div><div class="asub">${esc(a.sub)}</div></div></div>`).join('')||'<div class="empty"><h3>Nothing waiting on you</h3></div>'}</div>`;
+  $$("#view-actions [data-n]").forEach(el=>{el.onclick=()=>go(list[el.dataset.n].view);el.onkeydown=e=>{if(e.key==='Enter')el.click();};});
+}
+
+/* ---- Contracts: every certificate this account can open ---- */
+function renderPackages(){
+  $("#view-packages").innerHTML=`<div class="page-head"><div><h1>Contracts</h1><p>Each contract has one TCCC certificate.</p></div>${canFill()?'<button class="btn primary" id="pkNew">New TCCC</button>':''}</div>
+    <div class="card">${certificates.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Contract</th><th>Description</th><th>Contractor</th><th></th></tr></thead><tbody>${certificates.map(c=>`<tr><td><b>${esc(c.contract||'Not filled in')}</b></td><td>${esc(c.title)}</td><td>${esc(c.contractor)}</td><td style="text-align:right"><button class="btn sm" data-open="${c.id}">Open</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty"><h3>No certificates yet</h3></div>'}</div>`;
+  const add=$("#pkNew");if(add)add.onclick=newCertificate;
+  $$("#view-packages [data-open]").forEach(b=>b.onclick=()=>openCertificate(b.dataset.open));
 }
 
 /* ---- Menu ---- */
@@ -1066,52 +1210,78 @@ function renderMenu(){
     ${row('overview','Overview')}
     <button class="nav-item" data-view="actions"><span class="nm">My Actions</span><span class="badge" id="navActions"></span></button>
     <div class="nav-group"><span>TCCC certificate</span><span>Files</span></div>
-    ${ITEMS.map(i=>`<button class="nav-item ${i.sheet?'':'na'}" data-view="${i.id}" title="${i.code} ${esc(i.form)}"><span class="num">${i.code}</span><span class="nm long">${esc(i.name)}</span><span class="cnt" data-count="${i.id}"></span><span class="sdot" data-dot="${i.id}"></span></button>`).join('')}
+    ${ITEMS.map(i=>`<button class="nav-item" data-view="${i.id}" title="${i.code} ${esc(i.form)}"><span class="num">${i.code}</span><span class="nm long">${esc(i.name)}</span><span class="cnt" data-count="${i.id}"></span><span class="sdot" data-dot="${i.id}"></span></button>`).join('')}
     ${row('acceptance','Acceptance and signatures')}
     <button class="nav-item" id="moreBtn" aria-expanded="false" style="margin-top:14px;color:var(--ink-2)"><span class="nm">More</span><span aria-hidden="true">▾</span></button>
     <div id="moreList" hidden>
-      ${row('documents','All files')}${row('systems','Systems &amp; Assets')}${row('packages','Contracts')}${row('reports','Reports')}
+      ${row('packages','Contracts')}${row('documents','All files')}${row('systems','Systems &amp; Assets')}${row('reports','Reports')}
       <button class="nav-item" id="navAccess" data-view="access"><span class="nm">Access &amp; Accounts</span></button>${row('integrations','Integrations')}${row('settings','Settings')}
     </div>`;
   $("#moreBtn").onclick=()=>showMore($("#moreList").hidden);
 }
 function showMore(open){$("#moreList").hidden=!open;$("#moreBtn").setAttribute('aria-expanded',open);}
 
-/* ---- Overview: the certificate itself. Every part opens its own tab. ---- */
+/* ---- Overview: the certificate to fill in, and the sample below it ---- */
 function paintStateLine(){
-  const d=defectSummary, box=$("#stateLine");if(!box)return;
-  const waiting=ITEMS.filter(i=>['none','warn'].includes(progress[i.id].state)&&!i.ends&&i.id!=='b8');
-  const blocked=!!(d&&d.safetyOpen);
-  box.className='state-line '+(blocked?'bad':d&&!d.open&&!waiting.length?'ok':'');
-  box.innerHTML=`<div><b>${blocked?'Not ready for handover':waiting.length||!d||d.open?'In preparation':'Ready for signatures'}</b><br>${blocked?`${d.safetyOpen} safety-related defect${d.safetyOpen===1?' is':'s are'} still open. `:''}${waiting.length?`${waiting.length} attachment${waiting.length===1?'':'s'} still need${waiting.length===1?'s':''} files.`:''}</div>${blocked?'<button class="btn primary">Open Defect Module</button>':''}`;
+  const box=$("#stateLine");if(!box)return;
+  const o=outstanding(), started=!!cert.contract;
+  const left=[o.blanks.length&&`${plural(o.blanks.length,'blank')} at the top`,o.undecided.length&&`${plural(o.undecided.length,'item')} not ticked`,o.missing.length&&`${plural(o.missing.length,'attachment')} incomplete`].filter(Boolean);
+  const [title,text]=!started?(canFill()?['New TCCC certificate','Fill in the blanks, starting with the contract number. It saves as you type.']:['No certificate yet','LTA has not created a certificate for this contract.'])
+    :o.safety?['Not ready for handover',[`${plural(o.safety,'safety-related defect')} still open`,...left].join(', ')+'.']
+    :left.length||o.safety===null?['In preparation',left.length?'Still to do: '+left.join(', ')+'.':'Loading defects.']:['Ready for signatures','Everything on the certificate is complete.'];
+  box.className='state-line '+(started&&o.safety?'bad':started&&!left.length&&o.safety===0?'ok':'');
+  box.innerHTML=`<div><b>${title}</b><br>${esc(text)}</div>${started&&o.safety?'<button class="btn primary">Open Defect Module</button>':''}`;
   const b=$("button",box);if(b)b.onclick=()=>go('b8');
 }
-function renderOverview(){
-  const c=CERTIFICATE, tick='<span aria-label="Yes">√</span>';
-  const sign=s=>s?`<td class="sign" data-to="acceptance"><button class="arrow">${s.position.toUpperCase()}:</button><span>Name, Designation, Signature, Date</span></td>`:'<td></td>';
-  const [r1,o1,r2,o2,r3]=c.signatures;
-  $("#view-overview").innerHTML=`<div id="stateLine" class="state-line"></div>
-    <div class="paper" aria-label="TCCC certificate">
-      <table><tr><td class="org">Land Transport Authority</td><td class="org" style="text-align:right">Draft on screen. Not a signed certificate.</td></tr></table>
+function renderCertificateBar(){
+  const box=$("#certBar");if(!box)return;
+  const edit=canFill();
+  box.innerHTML=`${certificates.length?`<select id="certPick" aria-label="Certificate on screen">${cert.id?'':'<option value="">New certificate</option>'}${certificates.map(c=>`<option value="${c.id}" ${c.id===cert.id?'selected':''}>${esc(certificateName(c))}</option>`).join('')}</select>`:''}
+    ${edit?`<button class="btn ${certificates.length?'':'primary'}" id="certNew" ${cert.id?'':'hidden'}>New TCCC</button><button class="btn" id="certDelete" ${cert.id?'':'hidden'}>Delete</button><span class="save-note ${saveFailed?'bad':''}" role="status">${esc(saveNote)}</span>`:''}`;
+  const pick=$("#certPick",box);if(pick)pick.onchange=()=>openCertificate(pick.value);
+  if(edit){$("#certNew",box).onclick=newCertificate;$("#certDelete",box).onclick=removeCertificate;}
+}
+/* Draws the form for a certificate. `edit`: with blanks to fill in. `isSample`: the completed example. */
+function certificatePaper(c,{edit,isSample}){
+  const mark='<span aria-label="Yes">√</span>';
+  const box=(id,value,label)=>edit?`<button class="tick" data-tick="${id}:${value}" aria-pressed="${c.items[id].attached===value}" aria-label="${label}">${c.items[id].attached===value?'√':''}</button>`:c.items[id].attached===value?mark:'';
+  const signer=n=>{
+    const s=Certificate.FORM.signatures[n], v=c.signatures[n], f=(key,label,type)=>`<div>${edit?blank(`signatures.${n}.${key}`,v[key],`${s.position}: ${label}`,true,type):`<span class="val">${blank('',v[key],'',false,type)}</span>`}${label}</div>`;
+    return `<td class="sign"><b style="font-weight:400">${s.position.toUpperCase()}:</b><div class="signers">${f('name','Name')}${f('designation','Designation')}<div><span class="val"></span>Signature</div>${f('date','Date','date')}</div></td>`;
+  };
+  return `<div class="paper" aria-label="${isSample?'Sample certificate':'TCCC certificate'}">
+      <table><tr><td class="org">Land Transport Authority</td><td class="org" style="text-align:right">${isSample?'SAMPLE':'Draft on screen. Not a signed certificate.'}</td></tr></table>
       <table><tr><td class="t">CERTIFICATE OF TRANSFER OF CARE CUSTODY AND CONTROL</td><td class="t c" style="width:90px">TCCC</td></tr></table>
       <table>
-        <tr data-to="packages"><td style="width:150px">CONTRACT NO:</td><td><button>${esc(c.contract)}</button></td><td class="c" rowspan="3" style="width:190px">${esc(c.number)}<br><small>(CONTRACT#) SEQ no</small></td></tr>
-        <tr data-to="packages"><td>DESCRIPTION</td><td><button>${esc(c.title.toUpperCase())}</button></td></tr>
-        <tr data-to="packages"><td>CONTRACTOR</td><td><button>${esc(c.contractor)}</button></td></tr>
+        <tr><td style="width:150px">CONTRACT NO:</td><td>${blank('contract',c.contract,'Contract number',edit)}</td><td class="c" rowspan="3" style="width:215px"><div class="tccc-no">TCCC / <span ${isSample?'':'data-mirror'}>${esc(c.contract||'(CONTRACT#)')}</span> / ${edit?blank('seq',c.seq,'Sequence number',true):esc(c.seq||'SEQ no')}</div><small>(CONTRACT#) SEQ no</small></td></tr>
+        <tr><td>DESCRIPTION</td><td>${blank('title',c.title,'Description',edit)}</td></tr>
+        <tr><td>CONTRACTOR</td><td>${blank('contractor',c.contractor,'Contractor',edit)}</td></tr>
       </table>
-      <table><tr data-to="systems"><td class="sec c" style="width:46px">A</td><td class="sec"><button>Description Of Work/System/Sub-System Handed Over To The Operator</button></td></tr></table>
+      <table><tr><td class="sec c" style="width:46px">A</td><td class="sec">Description Of Work/System/Sub-System Handed Over To The Operator</td></tr>
+        <tr><td></td><td style="min-height:40px">${blank('scope',c.scope,'Description of work, system or sub-system handed over',edit)||'&nbsp;'}</td></tr></table>
       <table>
         <tr><td class="sec c" style="width:46px">B</td><td class="sec" colspan="4">The following documents are attached in this certificate</td></tr>
-        <tr><th></th><th class="c">Document</th><th class="c" style="width:86px">Attached</th><th class="c" style="width:92px">Not Applicable</th><th class="c" style="width:250px">REMARKS</th></tr>
-        ${ITEMS.map((i,n)=>`<tr data-to="${i.id}"><td class="c">${n+1}</td><td><button>${esc(i.form)}</button></td><td class="c">${i.sheet?tick:''}</td><td class="c">${i.sheet?'':tick}</td><td>${i.sheet?`<span class="live"><span class="sdot" data-dot="${i.id}"></span><span>Sheet ${i.sheet}<span class="hide-s">: <span data-label="${i.id}"></span></span></span></span>`:`<span class="live" data-extra="${i.id}"><span class="sdot" data-dot="${i.id}"></span><span data-label="${i.id}"></span></span>`}</td></tr>`).join('')}
+        <tr><th></th><th class="c">Document</th><th class="c" style="width:86px">Attached</th><th class="c" style="width:92px">Not Applicable</th><th class="c" style="width:230px">REMARKS</th></tr>
+        ${ITEMS.map((i,n)=>`<tr data-to="${i.id}"><td class="c">${n+1}</td><td><button>${esc(i.form)}</button></td><td class="c">${box(i.id,'yes',`${i.code} attached`)}</td><td class="c">${box(i.id,'no',`${i.code} not applicable`)}</td><td>${isSample?(sheetNo(c,i.id)?'Sheet '+sheetNo(c,i.id):''):`<span class="live"><span class="sdot" data-dot="${i.id}"></span><span data-label="${i.id}"></span></span>`}</td></tr>`).join('')}
       </table>
       <table>
         <tr><td class="sec c" colspan="2">C &nbsp; Recommendation and Acceptance</td></tr>
         <tr><th class="c"><b>LTA</b></th><th class="c"><b>THE OPERATOR</b></th></tr>
-        <tr>${sign(r1)}${sign(o1)}</tr><tr>${sign(r2)}${sign(o2)}</tr><tr>${sign(r3)}${sign()}</tr>
+        <tr>${signer(0)}${signer(1)}</tr><tr>${signer(2)}${signer(3)}</tr><tr>${signer(4)}<td></td></tr>
       </table>
     </div>`;
-  $("#view-overview").onclick=e=>{const t=e.target.closest('[data-to]');if(t)go(t.dataset.to);};
+}
+let sampleOpen=false;
+const sampleBox=(title,html)=>`<details class="sample" ${sampleOpen?'open':''}><summary>Sample: ${esc(title)} <span>(contract ${esc(sample.contract)}, read-only)</span></summary><div>${html}</div></details>`;
+function renderOverview(){
+  $("#view-overview").innerHTML=`<div id="stateLine" class="state-line"></div><div id="certBar" class="cert-bar"></div>
+    ${certificatePaper(cert,{edit:canFill()})}
+    ${sampleBox('see a completed certificate',`<p class="muted" style="margin:0 0 12px;font-size:14px">Click any document to see its sample sheet.</p>${certificatePaper(sample,{isSample:true})}`)}`;
+  renderCertificateBar();
+  $("#view-overview").onclick=e=>{
+    const row=e.target.closest('tr[data-to]');
+    if(row&&!e.target.closest('[data-tick]'))go(row.dataset.to,!!row.closest('.sample'));
+  };
   paintProgress();
 }
 
@@ -1127,35 +1297,64 @@ function renderItemHead(){
   $$("[data-step]",box).forEach(b=>b.onclick=()=>go(b.dataset.step));
   const files=$("#toFiles",box);if(files)files.onclick=()=>$("#filesPanel").scrollIntoView({behavior:'smooth'});
 }
+const BLANK_ROWS=5; // As on the paper form.
 let lineFilter=null; // Row of the sheet whose files are listed, or null for all.
+let extraRows=0;
+function sheetPaper(item,c,{edit,isSample}){
+  const {attached,rows,ends}=c.items[item.id];
+  if(attached==='no')return `<div class="paper"><table><tr><td><b>${item.code} ${esc(item.form)}</b></td></tr><tr><td>Not Applicable${isSample?' on the sample certificate, so it has no sheet':''}.</td></tr></table></div>`;
+  const shown=isSample?rows:Array.from({length:Math.max(BLANK_ROWS,rows.length)+extraRows},(_,n)=>rows[n]||{text:'',remark:''});
+  return `<div class="paper"><table>
+      <tr><td class="org">Contract <span ${isSample?'':'data-mirror'}>${esc(c.contract||'(CONTRACT#)')}</span>: Attachment to TCCC</td><td class="org" style="width:140px">Sheet No. <span ${isSample?'':`data-sheet="${item.id}"`}>${sheetNo(c,item.id)}</span></td></tr>
+      <tr><td class="t c" colspan="2">${item.code} ${esc(item.form)}</td></tr></table>
+    <table><tr><th style="width:46px">No.</th><th>Description</th><th style="width:34%">Remarks</th>${isSample?'':'<th style="width:104px">Files</th>'}</tr>
+      ${shown.map((r,n)=>`<tr><td class="c">${n+1}</td><td>${blank(`items.${item.id}.rows.${n}.text`,r.text,`Row ${n+1} description`,edit)}</td><td>${blank(`items.${item.id}.rows.${n}.remark`,r.remark,`Row ${n+1} remarks`,edit)}</td>${isSample?'':`<td data-row="${n}"></td>`}</tr>`).join('')}
+      ${item.id==='b9'?`<tr><td colspan="2">Defect liability period ends on</td><td colspan="2">${blank('items.b9.ends',ends,'Defect liability period ends on',edit,'date')}</td></tr>`:''}
+    </table></div>`;
+}
 function renderSheet(){
   const box=$("#itemSheet"), item=itemById[currentView];
-  box.hidden=!item||item.id==='b8';
-  if(box.hidden){box.innerHTML='';return;}
-  if(!item.sheet){box.innerHTML=`<div class="paper"><table><tr><td>${esc(item.form)}</td></tr><tr><td>Marked <b>Not Applicable</b> on the certificate. ${progress[item.id].files?'It now has files, so check whether the certificate should say Attached.':'You can still add files below if that changes.'}</td></tr></table></div>`;return;}
-  const {counts}=progress[item.id], canFilter=item.lines.length>1;
-  box.innerHTML=`<div class="paper"><table>
-      <tr><td class="org">Contract ${esc(CERTIFICATE.contract)}: Attachment to TCCC</td><td class="org" style="width:140px">Sheet No. ${item.sheet}</td></tr>
-      <tr><td class="t c" colspan="2">${item.code} ${esc(item.form)}</td></tr></table>
-    <table><tr><th style="width:46px">No.</th><th>Description</th><th style="width:120px">Files</th></tr>
-      ${item.lines.map((l,n)=>`<tr ${canFilter?`data-to="${n}"`:''} class="${lineFilter===n?'on':''}"><td class="c">${n+1}</td><td>${canFilter?`<button aria-pressed="${lineFilter===n}">${esc(l)}</button>`:esc(l)}</td><td>${l==='NIL'||item.ends?'':counts[n]?`<span class="live"><span class="sdot ok"></span>${counts[n].toLocaleString()}</span>`:'<span class="live"><span class="sdot none"></span>None yet</span>'}</td></tr>`).join('')}
-      <tr><td colspan="3"><b>Remarks:</b> ${esc(item.remark||SHEET_REMARK)}</td></tr></table></div>
-    ${canFilter?'<p class="muted" style="font-size:13.5px;margin:8px 0 0">Select a row to list only its files. Files are matched to rows by name, so check them.</p>':''}`;
-  $$("tr[data-to]",box).forEach(r=>r.onclick=()=>{const n=+r.dataset.to;lineFilter=lineFilter===n?null:n;fileLimit=50;renderSheet();loadStoredDocs();});
+  box.hidden=!item;
+  if(!item){box.innerHTML='';return;}
+  const edit=canFill(), {attached}=cert.items[item.id];
+  const choose=(value,text)=>`<button data-tick="${item.id}:${value}" aria-pressed="${attached===value}">${text}</button>`;
+  const html=`${edit?`<div class="cert-bar"><span class="choice" role="group" aria-label="${item.code} on the certificate">${choose('yes','Attached')}${choose('no','Not Applicable')}</span><span class="save-note ${saveFailed?'bad':''}" role="status">${esc(saveNote)}</span></div>`:''}
+    ${sheetPaper(item,cert,{edit})}
+    ${edit&&attached!=='no'?'<button class="btn sm" id="addRow" style="margin-top:10px">Add a row</button>':''}
+    ${sampleBox(`${item.code} filled in`,sheetPaper(item,sample,{isSample:true}))}`;
+  // The defect module fills the B8 tab, so its sheet stays folded above it.
+  box.innerHTML=item.id==='b8'?`<details class="b8-sheet" ${sampleOpen||sheetOpen?'open':''}><summary>Attachment sheet for the certificate, and sample</summary><div>${html}</div></details>`:html;
+  const fold=$(".b8-sheet",box);if(fold)fold.ontoggle=()=>{sheetOpen=fold.open;};
+  const add=$("#addRow",box);if(add)add.onclick=()=>{extraRows++;renderSheet();const rows=$$("#itemSheet [data-f$='.text']");rows.at(-1).focus();};
+  paintSheet();
+}
+let sheetOpen=false;
+/* Updates the counts without redrawing, so typing is not interrupted. */
+function paintSheet(){
+  const item=itemById[currentView], {rows}=cert.items[item.id], {counts}=progress[item.id];
+  $$("#itemSheet [data-sheet]").forEach(el=>{el.textContent=sheetNo(cert,item.id);});
+  $$("#itemSheet [data-row]").forEach(cell=>{
+    const n=+cell.dataset.row, text=rows[n]?rows[n].text:'';
+    const several=rows.filter(r=>r.text.trim()).length>1;
+    cell.innerHTML=!text.trim()||isNil(text)||item.id==='b9'?'':counts[n]?(several?`<button class="arrow live" aria-pressed="${lineFilter===n}" title="List only these files"><span class="sdot ok"></span>${counts[n].toLocaleString()}</button>`:`<span class="live"><span class="sdot ok"></span>${counts[n].toLocaleString()}</span>`):'<span class="live"><span class="sdot none"></span>None yet</span>';
+    cell.parentElement.classList.toggle('on',lineFilter===n);
+    const b=$("button",cell);if(b)b.onclick=()=>{lineFilter=lineFilter===n?null:n;fileLimit=50;paintSheet();loadStoredDocs();};
+  });
 }
 
 /* ---- Acceptance and signatures (section C) ---- */
 function renderAcceptance(){
-  const d=defectSummary, open=ITEMS.filter(i=>['none','warn'].includes(progress[i.id].state)&&!i.ends&&i.id!=='b8');
+  const o=outstanding(), codes=list=>list.map(i=>i.code).join(', ');
   const conditions=[
-    ['No safety-related defects open',d?d.safetyOpen===0:null,d?`${d.safetyOpen} open`:'Loading','b8'],
-    ['Every attachment has its files',!open.length,open.length?open.map(i=>i.code).join(', ')+' incomplete':'Complete',open[0]?open[0].id:'overview']
+    ['The certificate is filled in',!o.blanks.length&&!o.undecided.length,o.blanks.length?'Blank: '+o.blanks.join(', '):codes(o.undecided)+' not ticked','overview'],
+    ['Every attachment has its files',!!cert.contract&&!o.missing.length,o.missing.length?codes(o.missing)+' incomplete':'Not started',o.missing[0]?o.missing[0].id:'overview'],
+    ['No safety-related defects open',o.safety===0,o.safety===null?'Loading':`${o.safety} open`,'b8']
   ];
   const ready=conditions.every(c=>c[1]);
-  $("#view-acceptance").innerHTML=`<div class="page-head"><div><h1>Acceptance and signatures</h1><p>Section C of the certificate. Signing opens when both conditions are met.</p></div><button class="btn" data-to="overview">Certificate</button></div>
-    <div class="paper" style="margin-bottom:18px"><table><tr><td class="sec" colspan="2">Conditions for handover</td></tr>${conditions.map(([t,ok,note,to])=>`<tr data-to="${to}"><td><button>${t}</button></td><td style="width:260px">${chipFor(ok?'ok':'bad',esc(ok?'Met':note))}</td></tr>`).join('')}</table></div>
-    <div class="paper"><table><tr><td class="sec" colspan="3">Recommendation and Acceptance</td></tr><tr><th>Party</th><th>Position</th><th>Name, designation, signature, date</th></tr>
-      ${CERTIFICATE.signatures.map(s=>`<tr><td>${s.side}</td><td>${s.position}</td><td class="muted">${ready?'Waiting for signature':'Not open yet'}</td></tr>`).join('')}</table></div>
+  $("#view-acceptance").innerHTML=`<div class="page-head"><div><h1>Acceptance and signatures</h1><p>Section C of the certificate. Signing opens when all three conditions are met.</p></div><button class="btn" data-to="overview">Certificate</button></div>
+    <div class="paper" style="margin-bottom:18px"><table><tr><td class="sec" colspan="2">Conditions for handover</td></tr>${conditions.map(([t,ok,note,to])=>`<tr data-to="${to}"><td><button>${t}</button></td><td style="width:300px">${chipFor(ok?'ok':'bad',esc(ok?'Met':note))}</td></tr>`).join('')}</table></div>
+    <div class="paper"><table><tr><td class="sec" colspan="4">Recommendation and Acceptance</td></tr><tr><th>Party</th><th>Position</th><th>Name and designation</th><th>Signature</th></tr>
+      ${Certificate.FORM.signatures.map((s,n)=>`<tr><td>${s.side}</td><td>${s.position}</td><td>${esc([cert.signatures[n].name,cert.signatures[n].designation].filter(Boolean).join(', '))}</td><td class="muted">${ready?'Waiting for signature':'Not open yet'}</td></tr>`).join('')}</table></div>
     <p class="muted" style="font-size:13.5px;max-width:70ch">This demo does not collect signatures. LTA needs to approve the signing method first.</p>`;
   $("#view-acceptance").onclick=e=>{const t=e.target.closest('[data-to]');if(t)go(t.dataset.to);};
 }
@@ -1214,7 +1413,8 @@ function listFiles(box){
   const all=currentView==='documents', q=fileQuery.trim().toLowerCase();
   if(filed.error){box.innerHTML=`<div class="cb muted">Could not load files: ${esc(filed.error)}</div>`;return;}
   const item=itemById[currentView], here=all?allFiles():filesOf(currentView);
-  const mine=item&&lineFilter!==null?lineFiles(item,item.lines[lineFilter],here):here;
+  const row=item&&lineFilter!==null&&cert.items[item.id].rows[lineFilter];
+  const mine=row?lineFiles(item.id,row.text,here):here;
   const found=mine.filter(f=>!q||`${f.title} ${f.location}`.toLowerCase().includes(q));
   if(!found.length){box.innerHTML=`<div class="cb"><span class="muted">${mine.length?'No files match your search.':here.length?'No files match this row yet.':role()==='operator'?'LTA has not released any files to you yet.':'No files yet. Connect an external source or upload one.'}</span></div>`;return;}
   const buttons=f=>{
@@ -1323,7 +1523,7 @@ const DRIVE_MODES={
   'link':'Link-shared folders, read-only (demo mode, no Google credentials)'
 };
 // Mirrors the server's rules so people only see buttons that work. The server decides.
-const ROLE_CAN={connect:['lta','admin','contractor'],browse:['lta','admin','contractor'],add:['lta','admin','contractor'],release:['lta'],loadDefects:['operator','admin']};
+const ROLE_CAN={connect:['lta','admin','contractor'],browse:['lta','admin','contractor'],add:['lta','admin','contractor'],release:['lta'],certificate:['lta','admin'],loadDefects:['operator','admin']};
 const can=action=>ROLE_CAN[action].includes(role());
 
 async function callApi(method,path,body){
@@ -1343,6 +1543,7 @@ async function signIn(roleId){api=await callApi('POST','session',{role:roleId});
 const fileKind=f=>f.folder?'Folder':(f.name.match(/\.([a-z0-9]{2,5})$/i)||[,'File'])[1].toUpperCase();
 
 function openDriveImport(section){
+  if(api&&!hasContract())return;
   if(!api){
     defModal({title:'Import from Google Drive',width:520,body:`<p style="font-size:13px;margin:0">Google Drive import needs the Rectify server. This copy is running as a static page, so start it with <code>npm start</code> or open the AIrBASE deployment.</p>`,footer:`<button class="btn" data-close>Close</button>`});
     return;
@@ -1355,7 +1556,7 @@ function openDriveImport(section){
   async function showSources(error){
     loading('Loading shared folders…');
     let sources;
-    try{({sources}=await callApi('GET','sources'));}
+    try{({sources}=await callApi('GET','sources'));sources=sources.filter(s=>s.contract===cert.contract);}
     catch(e){body.innerHTML=errorBox(e);return;}
     const account=api.drive.accountEmail;
     const connectForm=can('connect')?`
@@ -1363,7 +1564,7 @@ function openDriveImport(section){
         <div class="dfield"><label for="drLink">Google Drive link shared with us</label>
         <input id="drLink" type="url" required placeholder="https://drive.google.com/drive/folders/…" style="width:100%"></div>
         <div style="display:flex;gap:9px;align-items:flex-end">
-          <div class="dfield" style="flex:1;margin:0"><label for="drContract">Contract</label><select id="drContract">${api.user.contracts.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+          <div class="dfield" style="flex:1;margin:0"><label for="drContract">Contract</label><input id="drContract" value="${esc(cert.contract)}" readonly></div>
           <button class="btn primary">Connect</button>
         </div>
         <p class="muted" style="font-size:12px;margin:8px 0 0">${account?`Ask the owner to share the folder with <b>${esc(account)}</b> as Viewer.`:'Works when the owner has shared it as “Anyone with the link”. Folders shared only with named people need a Rectify service account.'}</p>
@@ -1559,9 +1760,9 @@ async function downloadStoredDoc(path){
 }
 function openDocUpload(section){
   if(!sb&&!api){alert('Live storage needs the database connection — it works on the hosted site, not the artifact preview.');return;}
-  const contractOpts=CONTRACTS.filter(c=>!api||api.user.contracts.includes(c.contract)).map(c=>`<option value="${c.contract}">${c.contract} — ${c.name}</option>`).join('');
+  if(!hasContract())return;
   const m=defModal({title:'Upload a document',width:520,body:`
-    <div class="dfield"><label>Contract</label><select id="duContract">${contractOpts}</select></div>
+    <div class="dfield"><label>Contract</label><input id="duContract" value="${esc(cert.contract)}" readonly></div>
     <div class="dfield"><label>TCCC item</label><select id="duCat">${itemOptions(section)}</select></div>
     <div class="dfield"><label>File</label><input type="file" id="duFile"></div>
     <p class="muted" style="font-size:12px;margin:0">${api?'Stored on the Rectify server. Operators see it only after LTA releases it.':'Stored in the Supabase test bucket.'}</p>
@@ -1589,8 +1790,8 @@ async function start(){
   try{await signIn(role());sb=null;}
   catch(e){api=null;} // Static hosting: no server, so Drive import is unavailable.
   renderMenu();
+  await loadCertificates();
   workOutProgress();
-  $("#navActions").textContent=(ACTIONS[role()]||[]).length||"";
   $("#topConnect").onclick=()=>openConnector(itemById[currentView]?currentView:'');
   applyRoleVisibility();
   loadDefectModule();
