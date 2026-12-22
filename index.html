@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rectify — Integrated Handover Management (Rectify 2.0 prototype)</title>
-<meta name="claude:search" content="Interactive prototype of Rectify 2.0, a construction handover (TCCC) management platform for LTA, contractors and operators. One TCCC package per contract, keyed by contract number, with contract-scoped user access accounts. Walk through a Handover Command Centre with mandatory readiness gates, a document register, a three-party document review split-screen, systems and assets, defect linkage, access control and certificate acceptance. Uses synthetic EWL Rail Depot data. Resembles a modern project-management app like Linear or Notion crossed with a document review tool.">
+<meta name="claude:search" content="Rectify 2.0: a TCCC construction handover app laid out like the paper certificate. Click a row of the form to open that attachment, its files and its status.">
 <style>
   :root{
     --bg:#f5f7f8; --surface:#ffffff; --surface-2:#fafbfc;
@@ -41,6 +41,7 @@
   .nav-item.active{background:#0f4b56;color:#fff}
   .nav-item .ico{width:16px;height:16px;flex:0 0 16px;opacity:.85}
   .nav-item .badge{margin-left:auto;background:#c2410c;color:#fff;font-size:10.5px;font-weight:700;border-radius:9px;padding:1px 6px;min-width:18px;text-align:center}
+  .nav-item .badge:empty{display:none}
   .sidebar-foot{padding:12px 16px;border-top:1px solid rgba(255,255,255,.07);font-size:11.5px;color:var(--sidebar-muted)}
   .sidebar-foot b{color:#cfe0e2}
 
@@ -351,6 +352,140 @@
   .mini-row:last-child{border-bottom:none}
   button.link,.link{background:none;border:none;color:var(--brand);font-weight:600;cursor:pointer;font-size:inherit;padding:0;text-decoration:underline;font-family:inherit}
   @media(max-width:1080px){.upstats{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){
+    .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+    .sidebar{flex-direction:row;overflow-x:auto;overflow-y:hidden}
+    .brand,.nav-group,.sidebar-foot,.search,.pill-demo,.user>div:last-child{display:none}
+    nav{display:flex;gap:4px;padding:6px 10px}
+    .nav-item{width:auto;margin:0;white-space:nowrap;min-height:40px}
+    .topbar{gap:10px;padding:0 12px}
+    .seg{flex:0 1 auto;overflow-x:auto}
+    .content{padding:16px 14px 60px}
+    .form-grid{grid-template-columns:1fr}
+    .page-head>div,.page-head>div:last-child{flex-wrap:wrap}
+    .btn{flex:none}
+    .dm-foot>div{flex-wrap:wrap}
+  }
+  @media(max-width:480px){.topbar .iconbtn,.topbar .user{display:none}.topbar .seg button{padding:7px 9px}}
+
+  /* ---- Layout: numbered TCCC items on the left, one page per item ---- */
+  [hidden]{display:none!important}
+  body{font-size:15px;background:#fff}
+  .app{grid-template-columns:276px minmax(0,1fr)}
+  .sidebar{background:#f4f6f6;color:var(--ink);border-right:1px solid var(--line)}
+  .brand{border-bottom:none;padding:18px 18px 8px}
+  .brand .wm{color:var(--ink)}
+  .brand .sub{color:var(--ink-2);font-size:12px}
+  .logo-mark{box-shadow:none}
+  nav{padding:6px 10px 16px}
+  .nav-group{font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink-2);margin:18px 10px 6px;display:flex;justify-content:space-between}
+  .nav-item{color:var(--ink);font-size:14.5px;min-height:38px;padding:5px 10px;border-radius:8px}
+  .nav-item:hover{background:#e7ebec}
+  .nav-item.active{background:var(--brand);color:#fff}
+  .nav-item:focus-visible,.btn:focus-visible,.tile-item:focus-visible,.link:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px}
+  .nav-item .nm{flex:1;min-width:0;line-height:1.2}
+  .num{flex:0 0 36px;font-size:12.5px;font-weight:700;text-align:center;padding:3px 0;border-radius:6px;background:#fff;border:1px solid var(--line);color:var(--brand)}
+  .nav-item.active .num{border-color:#fff}
+  .nav-item .cnt{font-size:12.5px;color:var(--ink-2);min-width:18px;text-align:right}
+  .nav-item.active .cnt{color:#fff}
+  .sdot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;border:2px solid #9aa6ad}
+  .sdot.ok{background:#2f9e67;border-color:#2f9e67}.sdot.warn{background:#e0a030;border-color:#e0a030}.sdot.bad{background:#cf3a2d;border-color:#cf3a2d}
+  .nav-item.active .sdot{box-shadow:0 0 0 2px #fff}
+  .nav-item.flash .cnt{background:#d5efe2;color:#14573a;border-radius:9px;padding:1px 7px;font-weight:700}
+  .topbar{border-bottom:1px solid var(--line)}
+  .content{padding:26px 32px 70px}
+  .content>*{max-width:1180px}
+  .page-head h1{font-size:26px}
+  .page-head p{font-size:15px;max-width:70ch}
+  .tbl{font-size:14px}
+  #itemHead{margin-bottom:20px}
+  .ih{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .ih .big{flex:0 0 64px;height:64px;border-radius:12px;background:var(--brand);color:#fff;font-size:22px;font-weight:700;display:grid;place-items:center}
+  .ih h1{margin:0;font-size:27px;letter-spacing:-.3px;line-height:1.15}
+  .ih p{margin:5px 0 8px;color:var(--ink-2);max-width:64ch}
+  .ih .mid{flex:1;min-width:240px}
+  .meter{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink-2)}
+  .meter .bar{width:150px;height:8px;border-radius:4px;background:#e3e8ea;overflow:hidden}
+  .meter .bar i{display:block;height:100%;background:var(--brand)}
+  .board-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  .tile-item{display:flex;flex-direction:column;gap:9px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:14px;cursor:pointer;color:var(--ink);font-size:14.5px;min-height:128px;transition:border-color .15s,transform .15s}
+  .tile-item:hover{border-color:var(--brand);transform:translateY(-2px)}
+  .tile-item b{font-size:15.5px;line-height:1.25}
+  .tile-item .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+  .tile-item .bar{height:6px;border-radius:3px;background:#e3e8ea;overflow:hidden;margin-top:auto}
+  .tile-item .bar i{display:block;height:100%;background:var(--brand)}
+  .tile-item.bad{border-color:#e3aaa4;background:#fff8f7}
+  .hero-line{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--bad-bg);border-radius:12px;padding:16px 20px;margin-bottom:26px}
+  .hero-line b{font-size:17px}
+  .sec-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+  .sec-h h2{font-size:19px;margin:0}
+  .sort-g{border:1px solid var(--line);border-radius:10px;margin-bottom:9px;overflow:hidden}
+  .sort-g>summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;font-weight:600;list-style:none}
+  .sort-g>summary::-webkit-details-marker{display:none}
+  .sort-g>summary::after{content:'Show';margin-left:auto;font-size:13px;font-weight:600;color:var(--brand)}
+  .sort-g[open]>summary::after{content:'Hide'}
+  .sort-g.ask{border-color:#e0b45c;background:#fffaf0}
+  .sort-r{display:flex;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line-2);font-size:13.5px}
+  .sort-r>div{flex:1;min-width:0;overflow-wrap:anywhere}
+  .sort-r select,.move{height:34px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:13px;max-width:190px;color:var(--ink)}
+  .nav-item.flash .cnt:empty{background:none}
+  .ch .fsearch{height:34px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff}
+  .search{min-width:190px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:90;max-width:90vw}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  @media(max-width:1380px){.pill-demo,.user>div:last-child{display:none}}
+  @media(max-width:900px){
+    .app{grid-template-columns:216px minmax(0,1fr)}
+    .search,.iconbtn,.user{display:none}
+    .topbar .btn,.topbar .seg button{white-space:nowrap}
+    .nav-item{font-size:14px;gap:8px;padding:5px 8px}
+    .topbar{gap:10px;padding:0 14px}
+    .content{padding:20px 16px 60px}
+    .board-items{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  }
+  @media(max-width:600px){
+    .app{grid-template-columns:minmax(0,1fr)}
+    .sidebar{border-right:none;border-bottom:1px solid var(--line)}
+    .nav-group,.nav-item .nm.long,.nav-item .cnt,#moreBtn{display:none}
+    .nav-item{flex:none;margin:0;align-items:center}
+    #moreList{display:flex!important;gap:4px}
+    nav{padding:6px 10px;align-items:center}
+    .ih .big{flex-basis:48px;height:48px;font-size:17px}
+    .user{display:none}
+    .topbar .btn{padding:0 10px}
+    .topbar .seg button{padding:7px 8px;white-space:nowrap}
+  }
+
+  /* ---- The certificate and its attachment sheets, laid out like the paper form ---- */
+  .paper{background:#fff;border:1px solid #1d2a30;max-width:940px;font-family:Arial,Helvetica,sans-serif;color:#111}
+  .paper table{width:100%;border-collapse:collapse}
+  .paper td,.paper th{border:1px solid #1d2a30;padding:9px 11px;font-size:14.5px;text-align:left;vertical-align:middle;font-weight:400}
+  .paper tr:first-child>*{border-top:0}.paper tr:last-child>*{border-bottom:0}
+  .paper tr>*:first-child{border-left:0}.paper tr>*:last-child{border-right:0}
+  .paper table+table{border-top:1px solid #1d2a30}
+  .paper .t{font-weight:700;font-size:17px}
+  .paper .sec{font-weight:700;font-size:15.5px;background:#eef3f3}
+  .paper .c{text-align:center}
+  .paper .org{color:var(--ink-2);font-size:13.5px}
+  .paper button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+  .paper [data-to]{cursor:pointer}
+  .paper tr[data-to]:hover,.paper td[data-to]:hover,.paper tr.on{background:#dff1ee}
+  .paper tr[data-to] button::after,.paper td[data-to] button.arrow::after{content:' ›';color:var(--brand);font-weight:700}
+  .paper button:focus-visible{outline:2px solid var(--brand-accent);outline-offset:3px}
+  .paper .live{display:flex;gap:8px;align-items:center;font-size:13.5px}
+  .paper .sign{height:84px;vertical-align:top;width:50%}
+  .paper .sign span{display:block;margin-top:30px;border-top:1px solid #1d2a30;padding-top:4px;font-size:12.5px;color:var(--ink-2)}
+  .state-line{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;max-width:940px;border-radius:10px;padding:13px 18px;margin-bottom:18px;background:#eef3f3}
+  .state-line.bad{background:var(--bad-bg)}.state-line.ok{background:var(--ok-bg)}
+  .nav-item.no-files .num,.nav-item.no-files .nm{opacity:.6}
+  #view-defects iframe{display:block;width:100%;height:calc(100vh - 176px);min-height:600px;border:1px solid var(--line);border-radius:12px;background:#f5f5f7}
+  .content.wide>*{max-width:none}
+  @media(max-width:600px){
+    .paper td,.paper th{padding:7px 6px;font-size:13px}
+    .paper .t{font-size:14.5px}
+    .paper .hide-s{display:none}
+    #view-defects iframe{height:78vh}
+  }
 </style>
 </head>
 <body data-role="lta">
@@ -365,34 +500,14 @@
         <span class="sub">Handover Management</span>
       </div>
     </div>
-    <nav id="nav">
-      <div class="nav-group">Workspace</div>
-      <button class="nav-item active" data-view="overview"><span class="ico">◧</span>Overview</button>
-      <button class="nav-item" data-view="actions"><span class="ico">☑</span>My Actions<span class="badge" id="navActions">12</span></button>
-      <button class="nav-item" data-view="packages"><span class="ico">▣</span>Contracts &amp; TCCC</button>
-      <button class="nav-item" data-view="documents"><span class="ico">▤</span>Documents</button>
-      <button class="nav-item" data-view="systems"><span class="ico">⬡</span>Systems &amp; Assets</button>
-      <button class="nav-item" data-view="defects"><span class="ico">⚠</span>Defects<span class="badge" style="background:#b42318">1</span></button>
-      <div class="nav-group">Handover</div>
-      <button class="nav-item" data-view="spares"><span class="ico">⬚</span>Spares</button>
-      <button class="nav-item" data-view="warranty"><span class="ico">◈</span>Warranty &amp; DLP</button>
-      <button class="nav-item" data-view="acceptance"><span class="ico">✓</span>Acceptance</button>
-      <button class="nav-item" data-view="reports"><span class="ico">▦</span>Reports</button>
-      <div class="nav-group">Admin</div>
-      <button class="nav-item" id="navAccess" data-view="access"><span class="ico">⚷</span>Access &amp; Accounts</button>
-      <button class="nav-item" data-view="integrations"><span class="ico">⇄</span>Integrations</button>
-      <button class="nav-item" data-view="settings"><span class="ico">⚙</span>Settings</button>
-    </nav>
-    <div class="sidebar-foot">
-      <b>EWL Rail Depot</b><br>Contract T301 · one TCCC
-    </div>
+    <nav id="nav" aria-label="Main"></nav>
   </aside>
 
   <div class="main">
     <header class="topbar">
       <div class="search">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
-        <input id="globalSearch" placeholder="Search documents, assets, references, actions…">
+        <input id="globalSearch" placeholder="Search all files" aria-label="Search all files">
       </div>
       <div class="seg" id="roleSeg" title="Switch your role (demo)">
         <button class="on" data-role="lta">LTA PM</button>
@@ -401,6 +516,7 @@
         <button data-role="admin">Admin</button>
       </div>
       <div class="spacer"></div>
+      <button class="btn primary" id="topConnect" hidden>Connect a source</button>
       <span class="pill-demo">PROTOTYPE · synthetic data</span>
       <button class="iconbtn" title="Notifications">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
@@ -416,6 +532,8 @@
     </header>
 
     <div class="content" id="content">
+      <section id="itemHead" hidden></section>
+      <section id="itemSheet" aria-label="Attachment sheet" hidden style="margin-bottom:18px"></section>
       <section class="view active" data-view="overview" id="view-overview"></section>
       <section class="view" data-view="actions" id="view-actions"></section>
       <section class="view" data-view="packages" id="view-packages"></section>
@@ -425,57 +543,28 @@
       <section class="view" data-view="acceptance" id="view-acceptance"></section>
       <section class="view" data-view="access" id="view-access"></section>
       <section class="view" data-view="integrations" id="view-integrations"></section>
-      <section class="view" data-view="spares" id="view-spares"></section>
-      <section class="view" data-view="warranty" id="view-warranty"></section>
       <section class="view" data-view="reports" id="view-reports"></section>
       <section class="view" data-view="settings" id="view-settings"></section>
+      <section id="filesPanel" aria-label="Files" hidden></section>
     </div>
   </div>
 </div>
 
 <div class="overlay" id="overlay"><div class="review" id="review"></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="sorter.js"></script>
+<script src="certificate.js"></script>
 <script>
 /* ---------------- Synthetic data (EWL Rail Depot) ----------------
    Model: ONE TCCC package per contract. The contract number is the unique key. */
-const PKG = {
-  contract:"T301", tccc:"TCCC-T301", name:"EWL Rail Depot",
-  readiness:72, gatesMet:3, gatesTotal:4, target:"24 days",
-  required:186, accepted:142, review:28, missing:16, applicable:"8 of 11 applicable categories ready"
-};
+const PKG = {contract:CERTIFICATE.contract, tccc:"TCCC-"+CERTIFICATE.contract, name:CERTIFICATE.title};
 // Each contract = one TCCC package, keyed by contract number
 const CONTRACTS = [
   {contract:"T301", tccc:"TCCC-T301", name:"EWL Rail Depot — Main Handover", readiness:72, status:"Blocked", statusType:"bad", scope:"Depot building, M&E, air compressors, fire protection", target:"24 days"},
   {contract:"T302", tccc:"TCCC-T302", name:"EWL Depot — E&M Systems", readiness:41, status:"In progress", statusType:"warn", scope:"SCADA, power distribution, HVAC", target:"68 days"},
   {contract:"T303", tccc:"TCCC-T303", name:"EWL Depot — Civil Structures", readiness:12, status:"Preparing", statusType:"muted", scope:"Civil works, drainage, external works", target:"— (not set)"}
-];
-const GATES = [
-  {t:"Statutory permits (B13)", m:"Temporary Occupation Permit accepted", state:"ok"},
-  {t:"Handover-blocking defects", m:"1 safety-critical defect open (E12)", state:"bad"},
-  {t:"Document release approvals", m:"All required external releases authorised", state:"ok"},
-  {t:"Formal TCCC acceptance", m:"Awaiting — blocked by open gate above", state:"pending"}
-];
-const CATS = [
-  {c:"B1", n:"PE Certificates", p:100, s:"ready"},
-  {c:"B2", n:"Spares Provision", p:85, s:"in progress"},
-  {c:"B3", n:"Warranties", p:null, s:"N/A — flagged"},
-  {c:"B4", n:"O&M Manuals", p:78, s:"in progress"},
-  {c:"B5", n:"As-built Drawings", p:90, s:"review overdue"},
-  {c:"B6", n:"Testing & Commissioning", p:100, s:"ready"},
-  {c:"B7", n:"Training Manuals", p:100, s:"ready"},
-  {c:"B8", n:"Outstanding Works", p:45, s:"BLOCKING"},
-  {c:"B10", n:"QA/QC Certification", p:100, s:"ready"},
-  {c:"B11", n:"Software Licence Certs", p:60, s:"in progress"},
-  {c:"B12", n:"FCDD", p:null, s:"N/A — flagged"},
-  {c:"B13", n:"Statutory Permits", p:100, s:"ready"},
-  {c:"B14", n:"Others", p:null, s:"NIL declared"}
-];
-const CONSTRAINTS = [
-  {t:"Safety-related outstanding defect", owner:"Contractor", cat:"B8", d:"Air compressor guard not secured (E12) — blocks handover"},
-  {t:"O&M manual revision pending", owner:"Contractor", cat:"B4", d:"Mechanical System Manual (OM-003) not yet submitted"},
-  {t:"As-built drawing review overdue", owner:"Operator", cat:"B5", d:"Architectural Drawings (AB-001) R04 awaiting Operator review"}
 ];
 const DOCS = [
   {ref:"OM-001", title:"Air Compressor O&M Manual", cat:"B4", sys:"Air Compressors", rev:"R03", tr:"T-1042", status:"Under review", st:"info", owner:"Operator", due:"awaiting response", cls:"Official (Closed)", rel:"Approved — LTA & Operator", hot:true},
@@ -494,130 +583,27 @@ const DOCS = [
   {ref:"QA-002", title:"QA/QC Certificate — Drainage", cat:"B10", sys:"Drainage", rev:"R01", tr:"T-1071", status:"Accepted", st:"ok", owner:"LTA", due:"Completed", cls:"Official (Closed)", rel:"Approved — both"}
 ];
 const SYSTEMS = [
-  {n:"Air Compressors", links:["B4 O&M","B6 T&C","B5 Drawings","B7 Training","B10 QA/QC"], open:"1 safety-critical defect (E12)", ready:false},
+  {n:"Air Compressors", links:["B4 O&M","B6 T&C","B5 Drawings","B7 Training","B10 QA/QC"], open:"Safety defect open", ready:false},
   {n:"Fire Protection", links:["B4 O&M","B6 T&C","B5 Drawings"], open:"O&M manual under Operator review", ready:false},
   {n:"Fuel System", links:["B6 T&C","B5 Drawings"], open:"None", ready:true},
   {n:"Wedge Blockers", links:["B7 Training","B6 T&C"], open:"Training manual awaiting LTA review", ready:false},
   {n:"HVAC", links:["B4 O&M","B6 T&C"], open:"O&M manual (OM-003) missing", ready:false},
   {n:"Drainage", links:["B5 Drawings","B10 QA/QC"], open:"As-built review overdue", ready:false}
 ];
-/* ---- Defects model — ported from the original Rectify defect tracker ---- */
-const DISCIPLINES=[{id:'civil',label:'Civil',color:'#a2845e',prefix:'C'},{id:'em',label:'E&M',color:'#0e7c86',prefix:'E'}];
-const STAGES=[
-  {id:'new',label:'New',short:'New',owner:'lta',color:'#5e5ce6',hint:'Waiting for LTA to assign a contractor'},
-  {id:'assigned',label:'With contractor',short:'Contractor',owner:'contractor',color:'#ff9f0a',hint:'The contractor is fixing it'},
-  {id:'info',label:'Info requested',short:'Info',owner:'lta',color:'#bf5af2',hint:'The contractor needs more information from LTA'},
-  {id:'submitted',label:'Fix submitted',short:'Fix submitted',owner:'lta',color:'#0071e3',hint:'LTA is reviewing the contractor’s fix'},
-  {id:'returned',label:'Returned by STEL',short:'Returned',owner:'lta',color:'#ff3b30',hint:'STEL did not accept the fix; LTA decides the next step'},
-  {id:'awaiting',label:'Awaiting STEL acceptance',short:'STEL acceptance',owner:'stel',color:'#30b0c7',hint:'LTA approved the fix; STEL accepts or returns it'},
-  {id:'closed',label:'Closed',short:'Closed',owner:null,color:'#34c759',hint:'Accepted by STEL'}
-];
-const stageById=Object.fromEntries(STAGES.map(s=>[s.id,s]));
-const CLASSES=[{id:'Safety Related',color:'#ff3b30'},{id:'Major',color:'#ff9f0a'},{id:'Minor',color:'#5ac8fa'},{id:'Improvement',color:'#af52de'},{id:'Unclassified',color:'#aeaeb2'}];
-const DUE_OPTIONS={overdue:'Overdue',week:'Due within 7 days',none:'Open, no target date yet',set:'Has a target date'};
-const PHOTO_OPTIONS={none:'No photos',fix:'Has contractor fix photos',nofix:'No contractor fix photos yet'};
-function ownerLabel(r){return r.owner==='contractor'?(r.contractorName||'Contractor'):(r.owner?r.owner.toUpperCase():'—');}
-const DEF_COLUMNS=[
-  {id:'ref',label:'Ref',def:true,num:true,text:r=>r.refLabel},
-  {id:'discipline',label:'Discipline',def:true,text:r=>r.disciplineLabel},
-  {id:'sn',label:'S/N',def:true,text:r=>r.sn},
-  {id:'stage',label:'Stage',def:true,text:r=>stageById[r.stage].label},
-  {id:'classification',label:'Classification',def:true,text:r=>r.classification},
-  {id:'location',label:'Location',def:true,text:r=>r.location},
-  {id:'building',label:'Building',def:true,text:r=>r.building},
-  {id:'level',label:'Level / Room',def:false,text:r=>r.level},
-  {id:'description',label:'Description',def:true,text:r=>r.description},
-  {id:'contractor',label:'Contractor',def:true,text:r=>r.contractorName},
-  {id:'due',label:'Target date',def:true,text:r=>r.dueDate||'–'},
-  {id:'age',label:'Age',def:true,num:true,text:r=>r.ageDays+' d'},
-  {id:'photos',label:'Photos',def:true,num:true,text:r=>r.nRegister+' / '+r.nFix},
-  {id:'owner',label:'Waiting on',def:false,text:ownerLabel},
-  {id:'officer',label:'Inspection officer',def:false,text:r=>r.officer},
-  {id:'proposed',label:'Proposed rectification',def:false,text:r=>r.proposed},
-  {id:'fixNote',label:'Contractor’s fix note',def:false,text:r=>r.fixNote},
-  {id:'remark',label:'Remark',def:false,text:r=>r.remark}
-];
-const DEF_FACETS=[
-  {id:'stage',label:'Stage',get:r=>r.stage,name:v=>stageById[v].label,order:STAGES.map(s=>s.id)},
-  {id:'cls',label:'Classification',get:r=>r.classification,name:v=>v,order:CLASSES.map(c=>c.id)},
-  {id:'contractor',label:'Contractor',get:r=>r.contractorName||'Not assigned',name:v=>v},
-  {id:'building',label:'Building',get:r=>r.building||'—',name:v=>v},
-  {id:'location',label:'Location',get:r=>r.location||'—',name:v=>v},
-  {id:'officer',label:'Inspection officer',get:r=>r.officer||'—',name:v=>v}
-];
-const DEF_SORTS=[
-  {key:'ref',label:'Reference (C1, C2 …)',id:'ref',dir:1},
-  {key:'updated',label:'Recently updated',id:'age',dir:1},
-  {key:'due',label:'Target date, soonest first',id:'due',dir:1},
-  {key:'overdue',label:'Most overdue first',id:'overdueBy',dir:-1},
-  {key:'severity',label:'Severity (Safety Related first)',id:'classification',dir:1},
-  {key:'stage',label:'Workflow stage',id:'stage',dir:1},
-  {key:'location',label:'Location (A–Z)',id:'location',dir:1},
-  {key:'building',label:'Building',id:'building',dir:1},
-  {key:'contractor',label:'Contractor (A–Z)',id:'contractor',dir:1}
-];
-const DEF_CONTRACTORS=['Sunway M&E','Tiong Seng Civil','Rotary Engineering','Chevron Facilities'];
 const _dT=new Date();const _dIso=d=>d.toISOString().slice(0,10);const _dAdd=n=>{const d=new Date(_dT);d.setDate(d.getDate()+n);return _dIso(d);};
-const _DEF_SEED=[
-  {dis:'em',ref:12,sn:'EM-012',st:'assigned',cls:'Safety Related',b:'Depot Building',loc:'Maintenance Bay 1',lvl:'Bay 1',con:'Sunway M&E',due:-3,reg:2,fix:0,off:'STEL — K. Ong',age:18,desc:'Air compressor guard not secured',prop:'Install fixed mesh guard to BS standard',rem:'Raised at joint safety walk'},
-  {dis:'em',ref:3,sn:'EM-003',st:'submitted',cls:'Major',b:'Depot Building',loc:'Switch Room',con:'Rotary Engineering',due:2,reg:1,fix:2,off:'STEL — M. Lee',age:25,desc:'HV switchgear labels missing',fixNote:'New engraved labels fitted to all panels'},
-  {dis:'em',ref:7,sn:'EM-007',st:'assigned',cls:'Major',b:'Workshop A',loc:'Roof Plant Room',lvl:'Roof',con:'Sunway M&E',due:5,reg:3,fix:0,off:'STEL — K. Ong',age:12,desc:'HVAC noise above specification',prop:'Replace worn supply-fan bearing'},
-  {dis:'em',ref:1,sn:'EM-001',st:'closed',cls:'Minor',b:'Depot Building',loc:'Fuel Point',con:'Chevron Facilities',due:-10,reg:2,fix:2,off:'STEL — A. Raj',age:40,desc:'Fuel dispenser indicator flickering',fixNote:'Replaced dispenser controller card',closedAgo:6},
-  {dis:'em',ref:9,sn:'EM-009',st:'new',cls:'Safety Related',b:'Substation',loc:'Switch Room',con:'',due:null,reg:1,fix:0,off:'STEL — M. Lee',age:2,desc:'Exposed cable tray edge at low level'},
-  {dis:'em',ref:5,sn:'EM-005',st:'info',cls:'Minor',b:'Admin Block',loc:'L2 Corridor',lvl:'Level 2',con:'Sunway M&E',due:1,reg:1,fix:0,off:'STEL — K. Ong',age:9,desc:'Emergency light test switch faulty',rem:'Contractor asked which spec to match'},
-  {dis:'em',ref:14,sn:'EM-014',st:'awaiting',cls:'Improvement',b:'Depot Building',loc:'Maintenance Bay 3',lvl:'Bay 3',con:'Rotary Engineering',due:null,reg:2,fix:1,off:'STEL — A. Raj',age:30,desc:'Add isolation-valve labelling scheme',fixNote:'Labels added per proposed scheme'},
-  {dis:'em',ref:11,sn:'EM-011',st:'returned',cls:'Major',b:'Workshop A',loc:'Yard',con:'Sunway M&E',due:3,reg:2,fix:1,off:'STEL — M. Lee',age:22,desc:'Compressor drain line not terminated to drain',fixNote:'Rerouted condensate drain',rem:'STEL returned: fall still insufficient',rework:true},
-  {dis:'em',ref:2,sn:'EM-002',st:'closed',cls:'Improvement',b:'Admin Block',loc:'Switch Room',con:'Chevron Facilities',due:-20,reg:1,fix:1,off:'STEL — A. Raj',age:55,desc:'DB schedule not laminated',fixNote:'Laminated schedules installed',closedAgo:12},
-  {dis:'em',ref:6,sn:'EM-006',st:'assigned',cls:'Minor',b:'Depot Building',loc:'Switch Room',con:'Rotary Engineering',due:8,reg:1,fix:0,off:'STEL — M. Lee',age:5,desc:'Spare MCB ways not labelled'},
-  {dis:'em',ref:8,sn:'EM-008',st:'closed',cls:'Major',b:'Workshop A',loc:'Roof Plant Room',lvl:'Roof',con:'Sunway M&E',due:-25,reg:2,fix:2,off:'STEL — A. Raj',age:60,desc:'Exhaust fan excessive vibration',fixNote:'Fan balanced and anti-vib mounts replaced',closedAgo:15},
-  {dis:'em',ref:4,sn:'EM-004',st:'assigned',cls:'Major',b:'Substation',loc:'Switch Room',con:'Rotary Engineering',due:-2,reg:2,fix:0,off:'STEL — M. Lee',age:16,desc:'Earthing bond missing at panel',prop:'Install bonding conductor to spec'},
-  {dis:'em',ref:10,sn:'EM-010',st:'submitted',cls:'Minor',b:'Admin Block',loc:'L2 Corridor',lvl:'Level 2',con:'Chevron Facilities',due:5,reg:1,fix:1,off:'STEL — K. Ong',age:13,desc:'Aircon condensate dripping at FCU',fixNote:'Cleared condensate drain blockage'},
-  {dis:'civil',ref:4,sn:'CV-004',st:'assigned',cls:'Major',b:'Depot Building',loc:'Yard',con:'Tiong Seng Civil',due:-1,reg:2,fix:0,off:'STEL — K. Ong',age:15,desc:'Drainage grating level mismatch',prop:'Re-lay grating to finished level'},
-  {dis:'civil',ref:1,sn:'CV-001',st:'submitted',cls:'Minor',b:'Depot Building',loc:'Maintenance Bay 1',lvl:'Bay 1',con:'Tiong Seng Civil',due:4,reg:1,fix:2,off:'STEL — A. Raj',age:20,desc:'Hairline crack to apron slab',fixNote:'Routed and sealed with approved sealant'},
-  {dis:'civil',ref:8,sn:'CV-008',st:'new',cls:'Minor',b:'Admin Block',loc:'L2 Corridor',lvl:'Level 2',con:'',due:null,reg:1,fix:0,off:'STEL — M. Lee',age:3,desc:'Floor tile lippage at corridor'},
-  {dis:'civil',ref:6,sn:'CV-006',st:'assigned',cls:'Improvement',b:'Workshop A',loc:'Roof Plant Room',lvl:'Roof',con:'Tiong Seng Civil',due:7,reg:0,fix:0,off:'STEL — K. Ong',age:6,desc:'Add fall-arrest anchor points on roof',prop:'Install certified anchor points'},
-  {dis:'civil',ref:2,sn:'CV-002',st:'closed',cls:'Minor',b:'Depot Building',loc:'Fuel Point',con:'Tiong Seng Civil',due:-14,reg:2,fix:2,off:'STEL — A. Raj',age:48,desc:'Paint touch-up, depot north wall',fixNote:'Repainted affected area',closedAgo:9},
-  {dis:'civil',ref:10,sn:'CV-010',st:'awaiting',cls:'Minor',b:'Depot Building',loc:'Yard',con:'Tiong Seng Civil',due:null,reg:1,fix:1,off:'STEL — M. Lee',age:28,desc:'Kerb damaged at vehicle entrance',fixNote:'Kerb recast to profile'},
-  {dis:'civil',ref:3,sn:'CV-003',st:'assigned',cls:'Safety Related',b:'Depot Building',loc:'Maintenance Bay 3',lvl:'Bay 3',con:'Tiong Seng Civil',due:2,reg:2,fix:0,off:'STEL — K. Ong',age:11,desc:'Guardrail gap exceeds 100mm at pit edge',prop:'Add intermediate rail'},
-  {dis:'civil',ref:7,sn:'CV-007',st:'info',cls:'Minor',b:'Admin Block',loc:'Switch Room',con:'Tiong Seng Civil',due:1,reg:1,fix:0,off:'STEL — A. Raj',age:8,desc:'Door closer leaking oil',rem:'Awaiting model confirmation'},
-  {dis:'civil',ref:9,sn:'CV-009',st:'returned',cls:'Major',b:'Workshop A',loc:'Yard',con:'Tiong Seng Civil',due:3,reg:2,fix:1,off:'STEL — M. Lee',age:19,desc:'Floor hardener finish inconsistent',fixNote:'Re-applied one coat',rem:'STEL: appearance still patchy',rework:true},
-  {dis:'civil',ref:5,sn:'CV-005',st:'submitted',cls:'Improvement',b:'Depot Building',loc:'Maintenance Bay 1',lvl:'Bay 1',con:'Tiong Seng Civil',due:6,reg:1,fix:1,off:'STEL — K. Ong',age:14,desc:'Provide additional floor drain',fixNote:'Additional drain installed'},
-  {dis:'civil',ref:11,sn:'CV-011',st:'new',cls:'Improvement',b:'Admin Block',loc:'L2 Corridor',lvl:'Level 2',con:'',due:null,reg:0,fix:0,off:'STEL — K. Ong',age:1,desc:'Add signage for assembly area'},
-  {dis:'civil',ref:12,sn:'CV-012',st:'awaiting',cls:'Minor',b:'Depot Building',loc:'Fuel Point',con:'Tiong Seng Civil',due:null,reg:1,fix:1,off:'STEL — A. Raj',age:26,desc:'Bollard paint peeling',fixNote:'Bollards repainted'},
-  {dis:'civil',ref:13,sn:'CV-013',st:'assigned',cls:'Minor',b:'Workshop A',loc:'Yard',con:'Tiong Seng Civil',due:9,reg:1,fix:0,off:'STEL — M. Lee',age:4,desc:'Expansion joint sealant missing'}
-];
-const DEFECTS=_DEF_SEED.map((s,i)=>{
-  const prefix=s.dis==='civil'?'C':'E';const stage=s.st;const owner=stageById[stage].owner;const closed=stage==='closed';
-  const dueDate=s.due!=null?_dAdd(s.due):'';
-  const overdue=!!dueDate&&['assigned','info'].includes(stage)&&dueDate<_dIso(_dT);
-  const daysOverdue=overdue?Math.round((new Date(_dIso(_dT))-new Date(dueDate))/864e5):0;
-  return {id:'DEF'+i,ref:s.ref,refLabel:prefix+s.ref,discipline:s.dis,disciplineLabel:s.dis==='civil'?'Civil':'E&M',
-    sn:s.sn,stage,classification:s.cls,location:s.loc,building:s.b,level:s.lvl||'',description:s.desc,
-    contractorName:stage==='new'?'':(s.con||''),dueDate,overdue,daysOverdue,ageDays:s.age,
-    nRegister:s.reg||0,nFix:s.fix||0,officer:s.off,inspDate:_dAdd(-s.age),proposed:s.prop||'',fixNote:s.fixNote||'',
-    remark:s.rem||'',rework:!!s.rework,owner,open:!closed,closedOn:closed?_dAdd(-(s.closedAgo||6)):''};
-});
-const defState={q:'',_disc:'all',stage:[],cls:[],contractor:[],building:[],location:[],officer:[],due:'',photo:'',from:'',to:'',overdue:false,rework:false,mine:false,
-  view:'table',sort:{id:'ref',dir:1},page:1,pageSize:25,cols:DEF_COLUMNS.filter(c=>c.def).map(c=>c.id)};
-const roleOwner=()=>({lta:'lta',contractor:'contractor',operator:'stel'}[role()]);
-function defIsMine(r){const o=stageById[r.stage].owner;return !!o&&o===roleOwner();}
-const SIGNATORIES = [
-  {org:"LTA", pos:"Raised by"},{org:"LTA", pos:"Recommended by"},{org:"LTA", pos:"Issued to Operator by"},
-  {org:"Operator", pos:"Recommended by"},{org:"Operator", pos:"Transfer accepted by"}
-];
 const ACTIONS = {
   lta:[
     {t:"Review Fire Hydrant Manual (OM-002) R02", sub:"Operator raised comments · Fire Protection", due:"Due in 2 days", pri:"med", ref:"OM-002"},
     {t:"Authorise external release — QA/QC Certificate (QA-001)", sub:"Classification approved · release decision required", due:"Pending", pri:"med", ref:"QA-001"},
     {t:"As-built drawing review overdue (AB-001)", sub:"Operator holding review · escalate", due:"Overdue", pri:"high", ref:"AB-001"},
     {t:"Accept revision — Air Compressor O&M R03 (OM-001)", sub:"1 unresolved Operator comment on p.12", due:"Blocked", pri:"high", ref:"OM-001"},
-    {t:"Formal acceptance — Contract T301 (TCCC-T301)", sub:"Blocked by mandatory gate (defect E12)", due:"Blocked", pri:"high", ref:null}
+    {t:"Formal acceptance — Contract T301 (TCCC-T301)", sub:"Opens when safety defects are closed and attachments are complete", due:"Blocked", pri:"high", ref:null, view:"acceptance"}
   ],
   contractor:[
     {t:"Resubmit Architectural Drawings (AB-001)", sub:"Returned for revision R04 · Depot Building", due:"Overdue", pri:"high", ref:"AB-001"},
     {t:"Respond to comment — Air Compressor O&M R03", sub:"Operator p.12: preventive maintenance interval", due:"Due in 1 day", pri:"high", ref:"OM-001"},
     {t:"Submit Mechanical System Manual (OM-003)", sub:"Required deliverable not yet submitted · HVAC", due:"Overdue", pri:"high", ref:"OM-003"},
-    {t:"Resolve safety-critical defect E12", sub:"Air compressor guard · blocking handover", due:"Overdue", pri:"high", ref:null},
+    {t:"Fix open safety-related defects", sub:"Outstanding / Defect Module · blocking handover", due:"Overdue", pri:"high", ref:null, view:"b8"},
     {t:"Classify SCADA Software Licence (SL-001)", sub:"Draft awaiting submission", due:"—", pri:"low", ref:"SL-001"}
   ],
   operator:[
@@ -660,82 +646,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function role(){return document.body.dataset.role}
 
 /* ---------------- Views ---------------- */
-function renderOverview(){
-  const r=PKG.readiness;
-  const circ=2*Math.PI*66, off=circ*(1-r/100);
-  const gateIcon={ok:["#1f7a4d","✓"],bad:["#b42318","✕"],pending:["#9a6300","•"]};
-  const catRows=CATS.map(c=>{
-    let right, bar="";
-    if(c.p===null){right=`<span class="muted" style="font-size:11.5px">${c.s}</span>`;}
-    else{const cls=c.p>=100?"b-ok":(c.s==="BLOCKING"?"b-bad":(c.p<80?"b-warn":""));
-      bar=`<div class="pbar ${cls}"><i style="width:${c.p}%"></i></div>`;right=`<span class="pv">${c.p}%</span>`;}
-    return `<div class="catrow"><div class="cn">${c.c} ${c.n}<small>${c.s}</small></div>${bar||'<div></div>'}${right}</div>`;
-  }).join("");
-  const constraints=CONSTRAINTS.map(x=>`
-    <div class="action-item pri-high" style="cursor:default">
-      <div class="amark"></div>
-      <div class="atext"><div class="at">${x.t} ${chipFor('muted',x.cat)}</div><div class="asub">${x.d}</div></div>
-      <div class="adue">${chipFor('bad','Owner: '+x.owner)}</div>
-    </div>`).join("");
-  $("#view-overview").innerHTML=`
-    <div class="page-head">
-      <div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc} · one TCCC per contract</div>
-      <h1 id="greeting">Good afternoon, Iniya</h1>
-      <p>Here is what needs your attention on <b>${PKG.name}</b> today.</p></div>
-      <div style="display:flex;gap:9px">
-        <button class="btn" onclick="go('documents')">Open document register</button>
-        <button class="btn primary" onclick="alert('Prototype — would open the live handover review meeting mode with all parties.')">Start handover review</button>
-      </div>
-    </div>
-    <div class="alert-blocked"><span class="x">!</span>
-      <span><b>Not ready for handover.</b> 1 of 4 mandatory gates is blocked — a safety-critical outstanding defect (E12) must be resolved before acceptance, regardless of the ${r}% document completion.</span>
-    </div>
-    <div class="card hero" style="margin-bottom:16px">
-      <div class="ring-side">
-        <div class="ring">
-          <svg width="148" height="148"><circle cx="74" cy="74" r="66" stroke="rgba(255,255,255,.15)" stroke-width="12" fill="none"/>
-          <circle cx="74" cy="74" r="66" stroke="#43c0b4" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/></svg>
-          <div class="rtext"><b>${r}%</b><span>Documents</span></div>
-        </div>
-        <div class="rcap">${PKG.applicable}<br>Target handover in <b style="color:#fff">${PKG.target}</b></div>
-      </div>
-      <div class="gates">
-        <h3>Mandatory handover gates</h3>
-        <div class="sub">A percentage score never overrides a mandatory blocking condition. ${PKG.gatesMet} of ${PKG.gatesTotal} gates met.</div>
-        ${GATES.map(g=>{const gi=gateIcon[g.state];const ch=g.state==='ok'?chipFor('ok','Met'):(g.state==='bad'?chipFor('bad','Blocked'):chipFor('warn','Pending'));
-          return `<div class="gate"><div class="gi" style="background:${gi[0]}">${gi[1]}</div><div><div class="gt">${g.t}</div><div class="gm">${g.m}</div></div><div class="right">${ch}</div></div>`}).join("")}
-      </div>
-    </div>
-    <div class="tiles" style="margin-bottom:16px">
-      <div class="tile"><div class="k">Required documents</div><div class="v">${PKG.required}</div></div>
-      <div class="tile accent-ok"><div class="k">Accepted</div><div class="v">${PKG.accepted}</div></div>
-      <div class="tile accent-warn"><div class="k">Under review</div><div class="v">${PKG.review}</div></div>
-      <div class="tile accent-bad"><div class="k">Missing / resubmit</div><div class="v">${PKG.missing}</div></div>
-      <div class="tile"><div class="k">Critical constraints</div><div class="v accent-bad" style="color:var(--bad)">3</div></div>
-    </div>
-    <div class="card" style="margin-bottom:16px"><div class="cb">
-      <div class="qlist">
-        <div class="q"><span class="qn">Q1</span><div><b>Are we ready for handover?</b> No — one mandatory gate blocked.</div></div>
-        <div class="q"><span class="qn">Q2</span><div><b>What is preventing handover?</b> Safety defect E12, missing O&M (OM-003), overdue as-built review.</div></div>
-        <div class="q"><span class="qn">Q3</span><div><b>Who is holding each item?</b> Contractor (2), Operator (1).</div></div>
-        <div class="q"><span class="qn">Q4</span><div><b>What needs my attention today?</b> <a onclick="go('actions')">5 actions, 3 overdue →</a></div></div>
-        <div class="q"><span class="qn">Q5</span><div><b>Can we meet the planned date?</b> At risk — ${PKG.target} to target, 3 blockers open.</div></div>
-      </div>
-    </div></div>
-    <div class="two">
-      <div class="card"><div class="ch"><h3>TCCC readiness by category</h3><a class="link" onclick="go('packages')">All contracts →</a></div>
-        <div class="cb" style="padding-top:8px">${catRows}
-        <div class="flag">⚑ <span>Software licence attachment is labelled <b>B10</b> on certificate p.11 but <b>B11</b> in the main index. Using B11 as master — flagged for template-owner confirmation (not silently altered).</span></div>
-        </div></div>
-      <div class="card"><div class="ch"><h3>Critical constraints</h3><span class="chip c-bad"><span class="cd"></span>3 blocking readiness</span></div>
-        <div style="padding:4px 0">${constraints}</div></div>
-    </div>`;
-}
-
 function renderActions(){
   const list=ACTIONS[role()]||[];
   const items=list.map(a=>`
-    <div class="action-item pri-${a.pri}" onclick="${a.ref?`openReview('${a.ref}')`:`alert('Prototype — would open this item.')`}">
+    <div class="action-item pri-${a.pri}" onclick="${a.ref?`openReview('${a.ref}')`:`go('${a.view}')`}">
       <div class="amark"></div>
       <div class="atext"><div class="at">${a.t}</div><div class="asub">${a.sub}</div></div>
       <div class="adue">${a.due==='Overdue'||a.due==='Blocked'?chipFor('bad',a.due):`<span class="muted">${a.due}</span>`}</div>
@@ -750,7 +664,7 @@ function renderActions(){
 
 function renderPackages(){
   $("#view-packages").innerHTML=`
-    <div class="page-head"><div><div class="crumb">EWL Rail Depot programme</div><h1>Contracts &amp; TCCC</h1>
+    <div class="page-head"><div><div class="crumb">EWL Rail Depot programme</div><h1>Contracts</h1>
     <p>Each contract has exactly one TCCC package. The contract number is its unique key — used for the certificate and for user access.</p></div>
     <button class="btn primary" onclick="alert('Prototype — would register a new contract and open its single TCCC package (scope, target date, stakeholders, applicable categories).')">+ New contract</button></div>
     <div class="three">
@@ -794,9 +708,9 @@ function renderDocuments(){
       <td class="${d.overdue?'owner-overdue':''}">${d.owner} · ${d.due}</td>
     </tr>`).join("");
   $("#view-documents").innerHTML=`
-    <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc} · Document register</div><h1>Documents</h1>
-    <p>The heart of Rectify — every handover document, its revision, classification and next action. Click a row to review.</p></div>
-    <div style="display:flex;gap:9px"><button class="btn" id="docDrive">Import from Google Drive</button><button class="btn" id="docFormsg">Submit internal docs (FormSG)</button></div></div>
+    <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc} · Document register</div><h1>All files</h1>
+    <p>Every required document and every file, across all TCCC items.</p></div>
+    <div style="display:flex;gap:9px"><button class="btn" id="docFormsg">Submit internal docs (FormSG)</button></div></div>
     <div class="filterbar">
       <div class="fsearch-wrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
       <input class="fsearch" id="docSearch" placeholder="Search register…" value="${esc(docFilter.q)}"></div>
@@ -808,12 +722,8 @@ function renderDocuments(){
     <div class="card"><div class="tbl-wrap"><table class="tbl rows">
       <thead><tr><th>Ref</th><th>Document</th><th>Cat</th><th>System</th><th>Rev</th><th>Transmittal</th><th>Status</th><th>Next action</th></tr></thead>
       <tbody>${body||'<tr><td colspan="8"><div class="empty"><h3>No documents match</h3><p>Try clearing the filters.</p></div></td></tr>'}</tbody>
-    </table></div></div>
-    <div class="card" style="margin-top:16px"><div class="ch"><h3>Uploaded documents <span class="muted" style="font-weight:400;font-size:12px">· live object storage (S3-compatible)</span></h3><button class="btn sm primary" id="docUpload">Upload document</button></div><div id="docStoreList"><div class="cb"><span class="muted">Loading…</span></div></div></div>`;
-  const db=$("#docDrive");if(db)db.onclick=openDriveImport;
+    </table></div></div>`;
   const fb=$("#docFormsg");if(fb)fb.onclick=openFormSG;
-  const ub=$("#docUpload");if(ub)ub.onclick=openDocUpload;
-  loadStoredDocs();
   $("#docSearch").addEventListener("input",e=>{docFilter.q=e.target.value;const p=e.target.selectionStart;renderDocuments();const el=$("#docSearch");el.focus();el.setSelectionRange(p,p)});
   $("#docStatus").addEventListener("change",e=>{docFilter.status=e.target.value;renderDocuments()});
   $("#docCat").addEventListener("change",e=>{docFilter.cat=e.target.value;renderDocuments()});
@@ -834,218 +744,20 @@ function renderSystems(){
     <div class="flag" style="margin-top:14px">⬡ <span>"Is the Air Compressor system ready for handover?" → relational model links the same asset to its O&M manuals, drawings, testing records, certificates and outstanding defects without duplicating documents.</span></div>`;
 }
 
-/* ---------- Defects: filtering, sorting, interface (ported from original Rectify) ---------- */
-function defScoped(){return DEFECTS.filter(r=>!defState._disc||defState._disc==='all'||r.discipline===defState._disc);}
-function defFacetOptions(list,fc){const m=new Map();list.forEach(r=>{const k=fc.get(r);m.set(k,(m.get(k)||0)+1);});let keys=[...m.keys()];if(fc.order)keys.sort((a,b)=>fc.order.indexOf(a)-fc.order.indexOf(b));else keys.sort((a,b)=>String(a).localeCompare(String(b)));return keys.map(k=>({v:k,label:fc.name(k),n:m.get(k)}));}
-function defHay(r){return [r.refLabel,r.disciplineLabel,r.sn,r.description,r.location,r.building,r.level,r.officer,r.proposed,r.contractorName,r.remark,r.fixNote].join(' ').toLowerCase();}
-function defApply(list){const f=defState;const terms=f.q.trim()?f.q.trim().toLowerCase().split(/\s+/):[];const sel={stage:f.stage,cls:f.cls,contractor:f.contractor,building:f.building,location:f.location,officer:f.officer};
-  return list.filter(r=>{
-    for(const fc of DEF_FACETS){const s=sel[fc.id];if(s.length&&!s.includes(fc.get(r)))return false;}
-    if(f.overdue&&!r.overdue)return false;
-    if(f.due==='overdue'&&!r.overdue)return false;
-    if(f.due==='week'&&!(r.open&&!r.overdue&&r.dueDate&&r.dueDate<=_dAdd(7)))return false;
-    if(f.due==='none'&&!(r.open&&!r.dueDate))return false;
-    if(f.due==='set'&&!r.dueDate)return false;
-    if(f.rework&&!(r.open&&r.rework))return false;
-    if(f.mine&&!defIsMine(r))return false;
-    if(f.photo==='none'&&(r.nRegister+r.nFix))return false;
-    if(f.photo==='fix'&&!r.nFix)return false;
-    if(f.photo==='nofix'&&r.nFix)return false;
-    if(f.from&&r.inspDate<f.from)return false;
-    if(f.to&&r.inspDate>f.to)return false;
-    for(const t of terms)if(!defHay(r).includes(t))return false;
-    return true;
-  });}
-const _DEF_NUM=new Set(['ref','age','overdueBy','classification','stage']);
-function defSortVal(r,id){switch(id){
-  case 'ref':return (r.discipline==='civil'?0:1e6)+r.ref;
-  case 'due':return r.dueDate||'9999';
-  case 'age':return r.ageDays;
-  case 'overdueBy':return r.overdue?r.daysOverdue:-1;
-  case 'classification':return CLASSES.findIndex(c=>c.id===r.classification);
-  case 'stage':return STAGES.findIndex(s=>s.id===r.stage);
-  case 'location':return (r.location||'').toLowerCase();
-  case 'building':return (r.building||'').toLowerCase();
-  case 'contractor':return (r.contractorName||'').toLowerCase();
-  default:{const c=DEF_COLUMNS.find(c=>c.id===id);return c?String(c.text(r)).toLowerCase():'';}}}
-function defSorted(list){const {id,dir}=defState.sort;const num=_DEF_NUM.has(id);return list.slice().sort((a,b)=>{const x=defSortVal(a,id),y=defSortVal(b,id);let r;if(num)r=(x||0)-(y||0);else r=x<y?-1:x>y?1:0;if(r)return r*dir;return ((a.discipline==='civil'?0:1e6)+a.ref)-((b.discipline==='civil'?0:1e6)+b.ref);});}
-function defCurrent(){return defSorted(defApply(defScoped()));}
-function defFilterCount(){const f=defState;let n=0;['stage','cls','contractor','building','location','officer'].forEach(k=>n+=f[k].length);['overdue','rework'].forEach(k=>f[k]&&n++);if(f.photo)n++;if(f.due)n++;if(f.from||f.to)n++;if(f.q.trim())n++;return n;}
-function defResetFilters(){Object.assign(defState,{q:'',stage:[],cls:[],contractor:[],building:[],location:[],officer:[],due:'',photo:'',from:'',to:'',overdue:false,rework:false,mine:false});}
-function defChipList(){const f=defState;const out=[];if(f.q.trim())out.push({k:'q',label:'Search: '+f.q.trim()});if(f.mine)out.push({k:'mine',label:'Needs my action'});if(f.overdue)out.push({k:'overdue',label:'Overdue'});if(f.rework)out.push({k:'rework',label:'Rework'});DEF_FACETS.forEach(fc=>{if(fc.id==='stage'&&f.stage.length===1)return;(f[fc.id]||[]).forEach(v=>out.push({k:fc.id,v,label:fc.label+': '+fc.name(v)}));});if(f.photo)out.push({k:'photo',label:PHOTO_OPTIONS[f.photo]});if(f.due)out.push({k:'due',label:'Target: '+DUE_OPTIONS[f.due]});if(f.from||f.to)out.push({k:'date',label:'Inspected '+(f.from||'…')+' – '+(f.to||'…')});return out;}
-function defClearChip(k,v){const f=defState;if(k==='q')f.q='';else if(k==='mine')f.mine=false;else if(k==='overdue')f.overdue=false;else if(k==='rework')f.rework=false;else if(k==='photo'||k==='due')f[k]='';else if(k==='date')f.from=f.to='';else if(Array.isArray(f[k]))f[k]=f[k].filter(x=>x!==v);}
-
-function renderDefects(){
-  const f=defState;const root=$("#view-defects");const scoped=defScoped();
-  if(sb&&!defLoaded&&!defLoading)loadDefectsFromSupabase();
-  const sk=f.stage;f.stage=[];const stageBase=defApply(scoped);f.stage=sk;
-  const sCount=id=>stageBase.filter(r=>r.stage===id).length;
-  const stageVal=f.stage.length===1?f.stage[0]:'all';
-  const nF=defFilterCount();const mineN=scoped.filter(defIsMine).length;
-  const barFacets=['cls','contractor','building','location'].map(id=>DEF_FACETS.find(fc=>fc.id===id));
-  const facetSelHTML=fc=>{const keep=f[fc.id];f[fc.id]=[];const list=defApply(scoped);f[fc.id]=keep;const opts=defFacetOptions(list,fc);const val=f[fc.id].length===1?f[fc.id][0]:f[fc.id].length>1?'__multi':'';const pl={cls:'classifications',contractor:'contractors',building:'buildings',location:'locations'};
-    return `<label class="fb-item ${val?'on':''}"><span>${esc(fc.label)}</span><select data-facet="${fc.id}"><option value="">All ${pl[fc.id]}</option>${val==='__multi'?`<option value="__multi" selected>${f[fc.id].length} selected</option>`:''}${opts.map(o=>`<option value="${esc(o.v)}" ${o.v===val?'selected':''}>${esc(o.label)} (${o.n})</option>`).join('')}</select></label>`;};
-  const chips=defChipList();
-  root.innerHTML=`
-    <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc} · B8 Outstanding Works${sb?' · '+(defLoaded?(defSource==='supabase'?'<b style="color:var(--ok)">● live from Supabase</b>':esc(defSource)):'loading from Supabase…'):''}</div><h1>Defects</h1><p class="muted" style="font-size:13px" id="defCount"></p></div>
-      <div class="seg" id="defDisc"><button class="${f._disc==='all'?'on':''}" data-dc="all">All</button><button class="${f._disc==='civil'?'on':''}" data-dc="civil">Civil</button><button class="${f._disc==='em'?'on':''}" data-dc="em">E&amp;M</button></div></div>
-    <div class="dtoolbar">
-      <label class="dsearch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="defQ" type="search" placeholder="Search description, location, ref, S/N…" value="${esc(f.q)}"><kbd>/</kbd></label>
-      <button class="btn ${f.mine?'on-toggle':''}" id="defMine">${UICHK} Needs my action <em class="badge2">${mineN}</em></button>
-      <button class="btn" id="defFiltersBtn">Filters${nF?` <em class="badge2">${nF}</em>`:''}</button>
-      <div class="seg" id="defView"><button class="${f.view==='table'?'on':''}" data-dv="table">Table</button><button class="${f.view==='board'?'on':''}" data-dv="board">Board</button></div>
-      <button class="btn" id="defColsBtn" ${f.view==='board'?'style="display:none"':''}>Columns</button>
-      <button class="btn" id="defExportBtn">Export</button>
-      <button class="btn primary" id="defUploadBtn">⬆ Upload register</button>
-    </div>
-    <div class="dfbar"><div class="fb-filters">${barFacets.map(facetSelHTML).join('')}
-      <label class="fb-item ${f.due?'on':''}"><span>Target date</span><select id="defDue"><option value="">Any target date</option>${Object.keys(DUE_OPTIONS).map(k=>`<option value="${k}" ${f.due===k?'selected':''}>${DUE_OPTIONS[k]}</option>`).join('')}</select></label>
-      <label class="fb-item fb-check ${f.rework?'on':''}"><input type="checkbox" id="defRework" ${f.rework?'checked':''}><span>Rework only</span></label>
-      <button class="fb-more" id="defMore">More filters…</button>${nF?`<button class="fb-reset" id="defReset">Reset all</button>`:''}</div>
-      <div class="fb-sorts"><label class="fb-item"><span>Sort by</span><select id="defSort">${DEF_SORTS.map(c=>`<option value="${c.key}" ${f.sort.id===c.id&&f.sort.dir===c.dir?'selected':''}>${esc(c.label)}</option>`).join('')}</select></label><button class="fb-dir" id="defDir" title="Reverse the order">⇅</button></div></div>
-    <div class="dstage"><div class="seg-tabs" id="defStageTabs"><button class="${stageVal==='all'?'on':''}" data-st="all">All <em>${stageBase.length}</em></button>${STAGES.map(s=>`<button class="${stageVal===s.id?'on':''}" data-st="${s.id}">${s.short} <em>${sCount(s.id)}</em></button>`).join('')}</div></div>
-    ${chips.length?`<div class="dchips" id="defChipsRow">${chips.map(c=>`<button class="dchip" data-k="${c.k}" data-v="${esc(c.v||'')}">${esc(c.label)} ✕</button>`).join('')}${chips.length>1?`<button class="dchip clear" data-k="__all">Clear all</button>`:''}</div>`:''}
-    <div id="defResults"></div>`;
-  const reDraw=()=>{f.page=1;renderDefects();};
-  $("#defDisc").onclick=e=>{const b=e.target.closest('button[data-dc]');if(b){f._disc=b.dataset.dc;reDraw();}};
-  const q=$("#defQ");q.oninput=()=>{f.q=q.value;f.page=1;paintDefResults();updateDefCount();};
-  $("#defMine").onclick=()=>{f.mine=!f.mine;reDraw();};
-  $("#defFiltersBtn").onclick=defFilterSheet;$("#defMore").onclick=defFilterSheet;
-  $("#defView").onclick=e=>{const b=e.target.closest('button[data-dv]');if(b){f.view=b.dataset.dv;reDraw();}};
-  $("#defColsBtn").onclick=defColumnsSheet;$("#defExportBtn").onclick=defExportMenu;
-  $("#defUploadBtn").onclick=()=>openUploadModal(f._disc==='em'?'em':'civil');
-  const rst=$("#defReset");if(rst)rst.onclick=()=>{defResetFilters();reDraw();};
-  $("#defStageTabs").onclick=e=>{const b=e.target.closest('button[data-st]');if(b){f.stage=b.dataset.st==='all'?[]:[b.dataset.st];reDraw();}};
-  const cr=$("#defChipsRow");if(cr)cr.onclick=e=>{const c=e.target.closest('[data-k]');if(!c)return;if(c.dataset.k==='__all')defResetFilters();else defClearChip(c.dataset.k,c.dataset.v);reDraw();};
-  const bar=$(".dfbar",root);
-  bar.onchange=e=>{const t=e.target;if(t.dataset.facet){if(t.value==='__multi')return;f[t.dataset.facet]=t.value?[t.value]:[];return reDraw();}if(t.id==='defDue'){f.due=t.value;f.overdue=false;return reDraw();}if(t.id==='defRework'){f.rework=t.checked;return reDraw();}if(t.id==='defSort'&&t.value){const c=DEF_SORTS.find(x=>x.key===t.value);f.sort={id:c.id,dir:c.dir};return reDraw();}};
-  $("#defDir").onclick=()=>{f.sort={id:f.sort.id,dir:-f.sort.dir};reDraw();};
-  paintDefResults();updateDefCount();
-}
-const UICHK='✓';
-function updateDefCount(){const el=$("#defCount");if(!el)return;const rows=defCurrent();const inScope=defScoped().length;el.textContent=rows.length===inScope?rows.length+' defects':'Showing '+rows.length+' of '+inScope+' defects';}
-
-const defSel=new Set();
-function defFlags(r){return (r.overdue?`<span class="od">Overdue ${r.daysOverdue} d</span>`:'')+(r.open&&r.rework?`<span class="od rw">Rework</span>`:'');}
-function defCell(c,r){switch(c.id){
-  case 'ref':return `<b class="sn">${esc(r.refLabel)}</b>`;
-  case 'discipline':return `<span class="distag" style="background:${DISCIPLINES.find(d=>d.id===r.discipline).color}">${r.disciplineLabel}</span>`;
-  case 'stage':{const s=stageById[r.stage];return `<span class="stagepill" style="background:${s.color}">${s.label}</span>${defFlags(r)}`;}
-  case 'classification':{const cl=CLASSES.find(c=>c.id===r.classification);return `<span class="clstag" style="background:${cl.color}22;color:${cl.color}">${r.classification}</span>`;}
-  case 'contractor':return r.contractorName?esc(r.contractorName):`<span class="muted">Not assigned</span>`;
-  case 'due':return r.dueDate?`<span class="${r.overdue?'owner-overdue':''}">${esc(r.dueDate)}</span>`:`<span class="muted">–</span>`;
-  case 'photos':return `<span class="muted">${r.nRegister} / ${r.nFix}</span>`;
-  default:{const t=c.text(r);return t?esc(String(t)):`<span class="muted">–</span>`;}}}
-function paintDefResults(){const box=$("#defResults");if(!box)return;const rows=defCurrent();if(!rows.length){box.innerHTML=`<div class="card"><div class="empty"><div class="ei">⌕</div><h3>No defects match</h3><p>Try removing a filter or searching for something else.</p></div></div>`;return;}if(defState.view==='board')defBoard(box,rows);else defTable(box,rows);}
-function defTable(box,rows){const f=defState;const bulk=role()==='lta';const cols=f.cols.map(id=>DEF_COLUMNS.find(c=>c.id===id)).filter(Boolean);const size=f.pageSize===0?rows.length:f.pageSize;const pages=Math.max(1,Math.ceil(rows.length/size));f.page=Math.min(f.page,pages);const slice=rows.slice((f.page-1)*size,f.page*size);
-  box.innerHTML=`<div class="card"><div class="tbl-wrap"><table class="grid-table"><thead><tr>${bulk?`<th class="c-sel-col"><input type="checkbox" id="defSelPage" aria-label="Select page"></th>`:''}${cols.map(c=>`<th class="${f.sort.id===c.id?'sorted':''}${c.num?' num':''}" data-col="${c.id}"><button>${esc(c.label)} ${f.sort.id===c.id?(f.sort.dir>0?'▲':'▼'):''}</button></th>`).join('')}</tr></thead><tbody>${slice.map(r=>`<tr data-id="${r.id}" class="${defIsMine(r)?'mine':''}">${bulk?`<td class="c-sel-col"><input type="checkbox" data-sel="${r.id}" ${defSel.has(r.id)?'checked':''} aria-label="Select ${esc(r.refLabel)}"></td>`:''}${cols.map(c=>`<td class="${c.num?'num':''}">${defCell(c,r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><footer class="table-foot"><span>${(f.page-1)*size+1}–${Math.min(rows.length,f.page*size)} of ${rows.length}</span><div class="pager"><label>Rows <select id="defPgSize">${[25,50,100,0].map(n=>`<option value="${n}" ${n===f.pageSize?'selected':''}>${n||'All'}</option>`).join('')}</select></label><button id="defPrev" ${f.page<=1?'disabled':''} aria-label="Previous page">‹</button><span>${f.page} / ${pages}</span><button id="defNext" ${f.page>=pages?'disabled':''} aria-label="Next page">›</button></div></footer></div>${bulk&&defSel.size?`<div class="sel-bar"><b>${defSel.size} selected</b><span style="flex:1"></span><button class="btn sm" id="defSelClear">Clear</button><button class="btn sm primary" id="defSelAssign">Assign to contractor</button></div>`:''}`;
-  box.querySelector('tbody').onclick=e=>{if(e.target.closest('.c-sel-col'))return;const tr=e.target.closest('tr[data-id]');if(tr)openDefect(tr.dataset.id);};
-  box.querySelector('thead').onclick=e=>{const h=e.target.closest('th[data-col]');if(!h)return;const id=h.dataset.col;f.sort=f.sort.id===id?{id,dir:-f.sort.dir}:{id,dir:1};paintDefResults();};
-  box.onchange=e=>{const t=e.target;if(t.id==='defPgSize'){f.pageSize=+t.value;f.page=1;paintDefResults();}else if(t.id==='defSelPage'){slice.forEach(r=>t.checked?defSel.add(r.id):defSel.delete(r.id));paintDefResults();}else if(t.dataset.sel){t.checked?defSel.add(t.dataset.sel):defSel.delete(t.dataset.sel);paintDefResults();}};
-  const prev=$("#defPrev"),next=$("#defNext");if(prev)prev.onclick=()=>{f.page--;paintDefResults();};if(next)next.onclick=()=>{f.page++;paintDefResults();};
-  const sc=$("#defSelClear");if(sc)sc.onclick=()=>{defSel.clear();paintDefResults();};
-  const sa=$("#defSelAssign");if(sa)sa.onclick=defAssignDialog;
-}
-function defBoard(box,rows){box.innerHTML=`<div class="board">${STAGES.map(s=>{const items=rows.filter(r=>r.stage===s.id);return `<section class="lane" style="--c:${s.color}"><header><i></i><b>${s.label}</b><em>${items.length}</em></header><div class="lane-body">${items.slice(0,40).map(r=>`<button class="bcard ${defIsMine(r)?'mine':''}" data-id="${r.id}"><span class="bc-top"><b class="sn">${esc(r.refLabel)}</b><span>${defFlags(r)}</span></span><span class="bc-desc">${esc(r.description)}</span><span class="bc-meta">${esc([r.location,r.building].filter(Boolean).join(' · '))}</span><span class="bc-foot"><span>${esc(r.contractorName||'Not assigned')}</span>${r.dueDate&&r.open&&!r.overdue?`<span>Due ${esc(r.dueDate)}</span>`:''}</span></button>`).join('')||'<p class="muted" style="font-size:12px;padding:6px">Nothing here</p>'}</div></section>`;}).join('')}</div>`;box.querySelector('.board').onclick=e=>{const c=e.target.closest('[data-id]');if(c)openDefect(c.dataset.id);};}
-
 function defModal(opts){const ov=document.createElement('div');ov.className='dmodal-ov';ov.innerHTML=`<div class="dmodal" style="max-width:${opts.width||520}px"><div class="dm-head"><h3>${opts.title}</h3><button class="dm-x" aria-label="Close">✕</button></div><div class="dm-body">${opts.body}</div>${opts.footer?`<div class="dm-foot">${opts.footer}</div>`:''}</div>`;document.body.appendChild(ov);const close=()=>ov.remove();ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.dm-x')||e.target.closest('[data-close]'))close();});return{el:ov,close};}
-function defColumnsSheet(){const sel=new Set(defState.cols);const m=defModal({title:'Columns',width:420,body:`<p class="muted" style="font-size:12.5px;margin:0 0 10px">Choose what the table shows. Every field is always kept on the defect record.</p><div class="facet-list" style="max-height:340px;overflow:auto">${DEF_COLUMNS.map(c=>`<label class="check"><input type="checkbox" value="${c.id}" ${sel.has(c.id)?'checked':''}><span>${esc(c.label)}</span></label>`).join('')}</div>`,footer:`<button class="btn" id="colReset">Reset</button><button class="btn primary" data-close>Done</button>`});
-  m.el.addEventListener('change',e=>{if(e.target.value){e.target.checked?sel.add(e.target.value):sel.delete(e.target.value);}});
-  $("#colReset",m.el).onclick=()=>{sel.clear();DEF_COLUMNS.filter(c=>c.def).forEach(c=>sel.add(c.id));$$("input[type=checkbox]",m.el).forEach(i=>i.checked=sel.has(i.value));};
-  m.el.addEventListener('click',e=>{if(e.target.closest('[data-close]')){defState.cols=DEF_COLUMNS.filter(c=>sel.has(c.id)).map(c=>c.id);if(!defState.cols.length)defState.cols=['ref','description'];paintDefResults();}});}
-function defFilterSheet(){const f=defState;const scoped=defScoped();const body=DEF_FACETS.map(fc=>{const opts=defFacetOptions(scoped,fc);const open=(f[fc.id]&&f[fc.id].length)||fc.id==='stage'||fc.id==='cls';return `<details class="facet" ${open?'open':''}><summary><span>${esc(fc.label)}</span>${f[fc.id].length?`<em class="badge2">${f[fc.id].length}</em>`:''}</summary><div class="facet-list">${opts.map(o=>`<label class="check"><input type="checkbox" data-f="${fc.id}" value="${esc(o.v)}" ${f[fc.id].includes(o.v)?'checked':''}><span>${esc(o.label)}</span><em>${o.n}</em></label>`).join('')}</div></details>`;}).join('')+`<div class="dfield"><label>Photos</label><select id="fPhoto"><option value="">Any</option>${Object.keys(PHOTO_OPTIONS).map(k=>`<option value="${k}" ${f.photo===k?'selected':''}>${PHOTO_OPTIONS[k]}</option>`).join('')}</select></div><div class="dfield"><label>Inspected from</label><input type="date" id="fFrom" value="${f.from}"></div><div class="dfield"><label>Inspected to</label><input type="date" id="fTo" value="${f.to}"></div><label class="check"><input type="checkbox" id="fOverdue" ${f.overdue?'checked':''}><span>Overdue only</span></label><label class="check" style="margin-top:6px"><input type="checkbox" id="fRework2" ${f.rework?'checked':''}><span>In rework only</span></label>`;
-  const m=defModal({title:'Filters',width:520,body,footer:`<button class="btn" id="fClear">Clear all</button><button class="btn primary" id="fShow">Show results</button>`});
-  m.el.addEventListener('change',e=>{const t=e.target;if(t.dataset.f){const arr=f[t.dataset.f];if(t.checked)arr.push(t.value);else arr.splice(arr.indexOf(t.value),1);}else if(t.id==='fPhoto')f.photo=t.value;else if(t.id==='fFrom')f.from=t.value;else if(t.id==='fTo')f.to=t.value;else if(t.id==='fOverdue')f.overdue=t.checked;else if(t.id==='fRework2')f.rework=t.checked;});
-  $("#fClear",m.el).onclick=()=>{Object.assign(f,{stage:[],cls:[],contractor:[],building:[],location:[],officer:[],photo:'',from:'',to:'',overdue:false,rework:false});m.close();f.page=1;renderDefects();};
-  $("#fShow",m.el).onclick=()=>{m.close();f.page=1;renderDefects();};}
-function defExportMenu(){const n=defCurrent().length;const m=defModal({title:'Export '+n+' defects',width:440,body:`<div>${[['Excel workbook (.xlsx)','the full register in its original 20 columns, plus the workflow columns'],['CSV (.csv)','plain comma-separated values'],['Defect history report (PDF)','one page per defect with before/after photos and the timeline'],['Summary list (PDF)','a print-ready list with summary figures']].map(o=>`<button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:4px" data-exp><b>${o[0]}</b></button><p class="muted" style="font-size:11.5px;margin:0 0 10px 2px">${o[1]}</p>`).join('')}</div>`,footer:`<button class="btn" data-close>Close</button>`});m.el.addEventListener('click',e=>{if(e.target.closest('[data-exp]')){m.close();alert('Prototype — would generate the export and download it.');}});}
-function defAssignDialog(){const m=defModal({title:'Assign '+defSel.size+' defects',width:500,body:`<div class="dfield"><label>Contractor</label><select id="baCon"><option value="">Choose a contractor…</option>${DEF_CONTRACTORS.map(c=>`<option>${c}</option>`).join('')}</select></div><div class="dfield"><label>Target date (for all of them)</label><input type="date" id="baDue" value="${_dAdd(14)}"></div><div class="dfield"><label>Note (optional)</label><textarea rows="3" style="width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;font-family:inherit"></textarea></div><p class="muted" style="font-size:12px">Each defect gets its own history entry. The contractor gets one email listing all of them.</p>`,footer:`<button class="btn" data-close>Cancel</button><button class="btn primary" id="baGo">Assign</button>`});$("#baGo",m.el).onclick=()=>{if(!$("#baCon",m.el).value){alert('Choose a contractor.');return;}m.close();defSel.clear();alert('Prototype — would assign the selected defects and queue one email to the contractor.');paintDefResults();};}
-
-/* ---- defect drawer with workflow actions ---- */
-const DEF_ACTIONS={
-  assign:{roles:['lta'],from:['new','assigned','info','submitted','returned','awaiting'],to:'assigned',label:r=>r.contractorName?'Reassign or change date':'Assign to contractor',tone:'primary'},
-  requestInfo:{roles:['contractor'],from:['assigned'],to:'info',label:()=>'Request more information',tone:''},
-  answerInfo:{roles:['lta'],from:['info'],to:'assigned',label:()=>'Answer and return to contractor',tone:'primary'},
-  submitFix:{roles:['contractor'],from:['assigned'],to:'submitted',label:()=>'Submit fix to LTA',tone:'primary'},
-  approveFix:{roles:['lta'],from:['submitted','returned'],to:'awaiting',label:r=>r.stage==='returned'?'Send to STEL again':'Approve and send to STEL',tone:'primary'},
-  rejectFix:{roles:['lta'],from:['submitted'],to:'assigned',label:()=>'Reject fix',tone:'danger'},
-  accept:{roles:['stel'],from:['awaiting'],to:'closed',label:()=>'Accept and close',tone:'primary'},
-  returnToLta:{roles:['stel'],from:['awaiting'],to:'returned',label:()=>'Return to LTA',tone:'danger'}
-};
-function defApplyLocal(d,actionId,input){const a=DEF_ACTIONS[actionId];if(a&&a.to)d.stage=a.to;if(actionId==='assign'){d.contractorName=input.contractor||d.contractorName;d.dueDate=input.due||'';}if(actionId==='submitFix')d.fixNote=input.note||d.fixNote;if(actionId==='rejectFix')d.rework=true;if(actionId==='accept')d.closedOn=_dIso(new Date());d.owner=stageById[d.stage].owner;d.open=d.stage!=='closed';const today=_dIso(new Date());d.overdue=!!d.dueDate&&['assigned','info'].includes(d.stage)&&d.dueDate<today;d.daysOverdue=d.overdue?Math.round((new Date(today)-new Date(d.dueDate))/864e5):0;}
-async function defPerformAction(actionId,d,input){
-  const a=DEF_ACTIONS[actionId];if(!a)return;
-  if(sb){const patch={};if(a.to)patch.stage=a.to;if(actionId==='assign'){patch.contractor_name=input.contractor||d.contractorName;patch.due_date=input.due||null;}if(actionId==='submitFix')patch.fix_note=input.note||'';if(actionId==='rejectFix')patch.rework=true;if(actionId==='accept')patch.closed_on=_dIso(new Date());const {error}=await sb.from('defects').update(patch).eq('id',d.id);if(error)throw error;defLoaded=false;defLoading=false;await loadDefectsFromSupabase();}
-  else{const rec=DEFECTS.find(x=>x.id===d.id);if(rec)defApplyLocal(rec,actionId,input);}
-  if(actionId==='assign'&&input.email){try{if(sb)await sb.functions.invoke('notify-assignment',{body:{to:input.email,defect:{refLabel:d.refLabel,description:d.description,location:d.location,building:d.building,classification:d.classification,dueDate:input.due}}});}catch(e){console.warn('email invoke failed',e);}}
+function askFirst(question,yes='Disconnect'){
+  return new Promise(done=>{
+    const m=defModal({title:'Please confirm',width:440,body:`<p style="margin:0;font-size:14px">${esc(question)}</p>`,footer:`<button class="btn" data-close>Cancel</button><button class="btn danger" data-yes>${esc(yes)}</button>`});
+    m.el.addEventListener('click',e=>{if(e.target.closest('[data-yes]')){m.close();done(true);}else if(!document.contains(m.el))done(false);});
+  });
 }
-function defActionInput(actionId,d,onDone){
-  const a=DEF_ACTIONS[actionId];if(!a)return;
-  let extra='';
-  if(actionId==='assign'){extra=`<div class="dfield"><label>Contractor</label><select id="aiCon">${DEF_CONTRACTORS.map(c=>`<option ${c===d.contractorName?'selected':''}>${c}</option>`).join('')}</select></div><div class="dfield"><label>Target date</label><input type="date" id="aiDue" value="${d.dueDate||_dAdd(14)}"></div><div class="dfield"><label>Reminder email to contractor (optional)</label><input type="email" id="aiEmail" placeholder="name@contractor.com"></div>`;}
-  const noteReq=['requestInfo','answerInfo','submitFix','rejectFix','returnToLta'].includes(actionId);
-  extra+=`<div class="dfield"><label>Note${noteReq?'':' (optional)'}</label><textarea id="aiNote" rows="3" style="width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;font-family:inherit"></textarea></div>`;
-  const m=defModal({title:a.label(d),width:480,body:`<p class="muted" style="font-size:12px;margin:0 0 10px">${esc(d.refLabel)} · ${esc(d.description)}</p>${extra}`,footer:`<button class="btn" data-close>Cancel</button><button class="btn ${a.tone==='danger'?'danger':'primary'}" id="aiGo">${esc(a.label(d))}</button>`});
-  $("#aiGo",m.el).onclick=async()=>{
-    const input={note:(($("#aiNote",m.el)||{}).value||'').trim()};
-    if(actionId==='assign'){input.contractor=$("#aiCon",m.el).value;input.due=$("#aiDue",m.el).value;input.email=($("#aiEmail",m.el).value||'').trim();}
-    if(noteReq&&!input.note){alert('Please add a note.');return;}
-    const go=$("#aiGo",m.el);go.disabled=true;go.textContent='Saving…';
-    try{await defPerformAction(actionId,d,input);m.close();if(onDone)onDone();if(actionId==='assign'&&input.email)alert('Assigned. Reminder email queued to '+input.email+(sb?' (sends if RESEND_API_KEY is set).':'.'));}
-    catch(e){go.disabled=false;go.textContent=a.label(d);alert('Could not save: '+(e.message||e));}
-  };
-}
-const DEF_ACTION_ORDER=['submitFix','answerInfo','approveFix','accept','assign','requestInfo','rejectFix','returnToLta'];
-function defAvailable(r){const ro=roleOwner();return DEF_ACTION_ORDER.filter(id=>{const a=DEF_ACTIONS[id];return a.roles.includes(ro)&&a.from.includes(r.stage);});}
-function defHistory(r){const ev=[];ev.push(['Raised from the register',r.officer,r.inspDate]);if(r.contractorName)ev.push(['Assigned to '+r.contractorName+(r.dueDate?', target '+r.dueDate:''),'LTA',r.inspDate]);if(['submitted','awaiting','returned','closed'].includes(r.stage))ev.push(['Submitted a fix'+(r.fixNote?': '+r.fixNote:''),r.contractorName||'Contractor',r.dueDate||'']);if(r.stage==='returned')ev.push(['Returned to LTA'+(r.remark?': '+r.remark:''),'STEL','']);if(r.closedOn)ev.push(['Accepted and closed','STEL',r.closedOn]);return ev.reverse().map(e=>`<div class="hist-row"><i></i><div><b>${esc(e[0])}</b><span>${esc(e[1])}${e[2]?' · '+esc(e[2]):''}</span></div></div>`).join('');}
-function defPanelHTML(r,idx,n){const s=stageById[r.stage];const cl=CLASSES.find(c=>c.id===r.classification);const waiting=s.owner==='contractor'?(r.contractorName||'Contractor'):s.owner?s.owner.toUpperCase():'';const acts=defAvailable(r);const fixed=['submitted','awaiting','returned','closed'].includes(r.stage);const approved=r.stage==='awaiting'||r.stage==='closed';const kv=(l,v)=>v?`<div class="kv"><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`:'';
-  return `<div class="review-head"><div style="display:flex;align-items:center;gap:7px"><button class="closeb" data-dprev aria-label="Previous">‹</button><span style="font-size:12px;color:var(--ink-3)">${idx+1} of ${n}</span><button class="closeb" data-dnext aria-label="Next">›</button></div><div class="rt" style="margin-left:8px">${esc(r.refLabel)} <small>· S/N ${esc(r.sn)}</small></div><button class="closeb" data-dclose style="margin-left:auto" aria-label="Close">✕</button></div>
-  <div style="flex:1;overflow-y:auto;padding:18px 20px">
-    <h2 style="margin:0 0 8px;font-size:17px">${esc(r.description)}</h2>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px"><span class="stagepill" style="background:${s.color}">${s.label}</span><span class="distag" style="background:${DISCIPLINES.find(d=>d.id===r.discipline).color}">${r.disciplineLabel}</span><span class="clstag" style="background:${cl.color}22;color:${cl.color}">${r.classification}</span>${r.overdue?`<span class="od">Overdue ${r.daysOverdue} d</span>`:''}${r.open&&r.rework?`<span class="od rw">Rework</span>`:''}</div>
-    <section class="act-card" style="--c:${s.color}"><div class="hint">${esc(s.hint)}</div><div class="wait">${waiting?`Waiting on <b>${esc(waiting)}</b>${r.dueDate&&r.open?' · target '+esc(r.dueDate):''}`:`Closed on ${esc(r.closedOn)}`}</div>${acts.length?`<div class="act-btns">${acts.map(a=>`<button class="btn sm ${DEF_ACTIONS[a].tone==='danger'?'danger':DEF_ACTIONS[a].tone==='primary'?'primary':''}" data-action="${a}">${esc(DEF_ACTIONS[a].label(r))}</button>`).join('')}</div>`:`<p class="muted" style="font-size:12px;margin:8px 0 0">${r.open?'Nothing for you to do on this defect right now.':'This defect is closed.'}</p>`}</section>
-    <ol class="d-track"><li class="done"><i></i>Raised</li><li class="${r.contractorName?'done':''}"><i></i>Assigned</li><li class="${fixed?'done':''}"><i></i>Fix submitted</li><li class="${approved?'done':''}"><i></i>LTA approved</li><li class="${r.closedOn?'done':''}"><i></i>Accepted</li></ol>
-    <dl class="kvs">${kv('Location',r.location)}${kv('Building',r.building)}${kv('Level / Room',r.level)}${kv('Inspection officer',r.officer)}${kv('Dates of inspection',r.inspDate)}${kv('Contractor',r.contractorName||'Not assigned')}${kv('Target date',r.dueDate)}${kv('Age',r.ageDays+' days'+(r.open?' and counting':' to close'))}${kv('Remark',r.remark)}</dl>
-    <dl class="kvs one">${kv('Proposed rectification',r.proposed)}${kv('Contractor’s latest fix note',r.fixNote)}</dl>
-    <h3 style="font-size:13px;margin:14px 0 6px">Photos <span class="muted" style="font-weight:400">(${r.nRegister} register · ${r.nFix} fix)</span></h3><div class="gallery">${Array.from({length:r.nRegister}).map(()=>`<span class="ph">Register</span>`).join('')}${Array.from({length:r.nFix}).map(()=>`<span class="ph">Fix</span>`).join('')}${r.nRegister+r.nFix?'':'<span class="muted" style="font-size:12px">No photos</span>'}</div>
-    <h3 style="font-size:13px;margin:16px 0 6px">History</h3><div>${defHistory(r)}</div>
-    <div style="margin-top:12px;border-top:1px solid var(--line-2);padding-top:12px"><textarea rows="2" placeholder="Add a comment for the team…" style="width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;font-family:inherit"></textarea><button class="btn sm" style="margin-top:8px" data-action="comment">Add comment</button></div>
-  </div>`;}
-function openDefect(id){const list=defCurrent();let idx=list.findIndex(r=>r.id===id);if(idx<0)idx=0;if(!list.length)return;const ov=document.createElement('div');ov.className='overlay open';document.body.appendChild(ov);const close=()=>ov.remove();
-  const draw=()=>{const r=list[idx];ov.innerHTML=`<div class="review">${defPanelHTML(r,idx,list.length)}</div>`;$("[data-dclose]",ov).onclick=close;const p=$("[data-dprev]",ov),nx=$("[data-dnext]",ov);if(p)p.onclick=()=>{idx=(idx-1+list.length)%list.length;draw();};if(nx)nx.onclick=()=>{idx=(idx+1)%list.length;draw();};ov.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{const act=b.dataset.action;const cur=list[idx];if(act==='comment'){alert('Comment threads persist in a later update (needs the events table).');return;}defActionInput(act,cur,()=>{close();setTimeout(()=>openDefect(cur.id),60);});});};
-  ov.addEventListener('click',e=>{if(e.target===ov)close();});draw();}
-
-function renderAcceptance(){
-  $("#view-acceptance").innerHTML=`
-    <div class="page-head"><div><div class="crumb">Contract ${PKG.contract} · ${PKG.tccc}</div><h1>Acceptance &amp; Certificate</h1>
-    <p>Generate the TCCC certificate and immutable handover package once mandatory conditions are satisfied.</p></div>
-    <button class="btn primary" disabled title="Blocked by mandatory gate">Generate TCCC certificate</button></div>
-    <div class="alert-blocked"><span class="x">!</span><span><b>Certificate generation is locked.</b> 1 mandatory gate is open (safety-critical defect E12). Rectify will not generate a certificate while a blocking condition exists.</span></div>
-    <div class="two">
-      <div class="card"><div class="ch"><h3>Section C — Signatory positions</h3><span class="muted" style="font-size:11.5px">Sequence to be confirmed with TCCC process owner</span></div>
-      <div class="cb">${SIGNATORIES.map(s=>`<div class="sig"><div class="org">${s.org}</div><div class="pos">${s.pos}</div><div class="sline"></div></div>`).join("")}
-      <div class="flag">ⓘ <span>Signing uses an LTA-approved mechanism. Until approved, Rectify generates the certificate for formal signing and registers the signed copy back in.</span></div></div></div>
-      <div class="card"><div class="ch"><h3>Final package manifest (preview)</h3></div>
-      <div class="cb">
-        <table class="tbl"><tbody>
-        <tr><td>Official TCCC certificate (PDF + editable Word)</td><td>${chipFor('warn','Pending gates')}</td></tr>
-        <tr><td>Accepted document revisions</td><td><b>142</b> locked revisions</td></tr>
-        <tr><td>Attachment schedules (B1–B14)</td><td>Auto-numbered per template</td></tr>
-        <tr><td>Agreed outstanding works</td><td>3 carry-forward (authorised)</td></tr>
-        <tr><td>DLP information</td><td>Included</td></tr>
-        <tr><td>Acceptance records + file hashes</td><td>Immutable manifest</td></tr>
-        </tbody></table>
-        <button class="btn sm" style="margin-top:12px" onclick="alert('Prototype — preview the certificate and attachment-sheet numbering generated from the approved template.')">Preview certificate draft</button>
-      </div></div>
-    </div>`;
-}
-
 function accessChipType(a){if(/Full/.test(a))return 'info';if(/review/i.test(a))return 'warn';return 'muted';}
 /* Master-admin-only access control. LTA / Contractor / Operator cannot manage users. */
 function applyRoleVisibility(){
   const isAdmin=role()==='admin';
   const na=$("#navAccess"); if(na)na.style.display=isAdmin?'':'none';
-  const active=$(".view.active"); if(active&&active.dataset.view==='access'&&!isAdmin)go('overview');
+  $("#topConnect").hidden=!api||!can('connect');
+  if(currentView==='access'&&!isAdmin)go('overview');
 }
 function ensureAcctIds(){ACCOUNTS.forEach((a,i)=>{if(!a._id)a._id='AC'+i+'_'+Math.random().toString(36).slice(2,6);});}
 function acctSetStatus(id,st){const a=ACCOUNTS.find(x=>x._id===id);if(a)a.status=st;renderAccess();}
@@ -1126,6 +838,7 @@ function addAccount(){
 
 function renderIntegrations(){
   const srcs=[
+    {n:"Google Drive", m:api?DRIVE_MODES[api.drive.mode]:"Needs the Rectify server (npm start)", pr:"P1", live:!!api},
     {n:"SharePoint", m:"Microsoft Graph API — Sites.Selected", pr:"P1"},
     {n:"OneDrive", m:"Microsoft Graph API — narrowly scoped", pr:"P1"},
     {n:"Manual upload", m:"Secure upload with release authorisation", pr:"P1", active:true},
@@ -1135,11 +848,11 @@ function renderIntegrations(){
   $("#view-integrations").innerHTML=`
     <div class="page-head"><div><div class="crumb">Admin</div><h1>Integrations</h1>
     <p>Controlled release gateway between LTA's internal sources and the Rectify collaboration environment. Deny-by-default.</p></div></div>
-    <div class="banner" style="background:var(--info-bg);border-color:#bcdde6;color:#114a5e">ⓘ <b>Mock adapters only.</b> No live LTA data source is connected in this prototype. A folder name is never treated as proof a file is authorised for release.</div>
+    <div class="banner" style="background:var(--info-bg);border-color:#bcdde6;color:#114a5e">ⓘ <b>${api?'Google Drive is live. The other sources are mock adapters.':'Mock adapters only.'}</b> No internal LTA data source is connected in this prototype. A folder name is never treated as proof a file is authorised for release.</div>
     <div class="card"><div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Source</th><th>Proposed integration</th><th>Priority</th><th>Status</th></tr></thead>
     <tbody>${srcs.map(s=>`<tr><td><b>${s.n}</b></td><td class="muted">${s.m}</td><td>${chipFor('muted',s.pr)}</td>
-    <td>${s.active?chipFor('info','Mock — active'):chipFor('muted','Not connected')}</td></tr>`).join("")}</tbody>
+    <td>${s.live?chipFor('ok','Live'):s.active?chipFor('info','Mock — active'):chipFor('muted','Not connected')}</td></tr>`).join("")}</tbody>
     </table></div></div>
     <div class="flag" style="margin-top:14px">⇄ <span>Adapter-based layer with a common connector interface (list, retrieve, detect revisions, handle revocation, reconcile). Microsoft Graph adapter built only after approved identity config and resource-scoped permissions.</span></div>`;
 }
@@ -1247,168 +960,477 @@ $("#overlay").addEventListener("click",e=>{if(e.target.id==='overlay')closeRevie
 
 /* ---------------- Navigation + role ---------------- */
 const RENDER={overview:renderOverview,actions:renderActions,packages:renderPackages,documents:renderDocuments,
-  systems:renderSystems,defects:renderDefects,acceptance:renderAcceptance,access:renderAccess,integrations:renderIntegrations};
-function go(view){
-  $$(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.view===view));
-  $$(".view").forEach(v=>v.classList.toggle("active",v.dataset.view===view));
-  if(RENDER[view])RENDER[view]();
-  else if(view==='spares')placeholder('spares','Spares','Handover · B2','Spares inventory and physical receipt tracking against the provision list.');
-  else if(view==='warranty')placeholder('warranty','Warranty & DLP','Handover · B3 / B9','Warranty register, expiry monitoring and defect liability period tracking.');
-  else if(view==='reports')placeholder('reports','Reports','Workspace','Handover readiness reports, document register exports and package manifests.');
-  else if(view==='settings')placeholder('settings','Settings','Admin','Contract, companies, TCCC templates, workflow routing and defect integration settings.');
-  $("#content").scrollTop=0;
+  systems:renderSystems,acceptance:renderAcceptance,access:renderAccess,integrations:renderIntegrations};
+function renderCurrent(){
+  const pane=currentView==='b8'?'defects':currentView;
+  $("#content").classList.toggle('wide',currentView==='b8');
+  $$(".nav-item").forEach(n=>{const on=n.dataset.view===currentView;n.classList.toggle("active",on);on?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current');});
+  $$(".view").forEach(v=>v.classList.toggle("active",v.dataset.view===pane));
+  renderItemHead();
+  if(RENDER[pane])RENDER[pane]();
+  else if(pane==='reports')placeholder('reports','Reports','Workspace','Handover readiness reports, document register exports and package manifests.');
+  else if(pane==='settings')placeholder('settings','Settings','Admin','Contract, companies, TCCC templates, workflow routing and defect integration settings.');
+  renderSheet();
+  renderFilesPanel();
 }
-$("#nav").addEventListener("click",e=>{const b=e.target.closest(".nav-item");if(b)go(b.dataset.view)});
+function go(view){
+  if(view!==currentView)lineFilter=null;
+  currentView=view;
+  const button=$(`.nav-item[data-view="${currentView}"]`);
+  if(button&&button.closest('#moreList'))showMore(true);
+  renderCurrent();
+  $("#content").scrollTop=0;
+  if(button)button.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+$("#nav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)go(b.dataset.view)});
 
-$("#roleSeg").addEventListener("click",e=>{
-  const b=e.target.closest("button");if(!b)return;
-  $$("#roleSeg button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
-  document.body.dataset.role=b.dataset.role;
-  const m=ROLE_META[b.dataset.role];
+// `fromModule`: the account was switched inside the defect module, so it is already up to date.
+async function setRole(next,fromModule){
+  if(api){
+    try{await signIn(next);}
+    catch(err){alert('Could not switch role: '+err.message);return;}
+  }
+  $$("#roleSeg button").forEach(b=>b.classList.toggle("on",b.dataset.role===next));
+  document.body.dataset.role=next;
+  const m=ROLE_META[next];
   $("#uName").textContent=m.name;$("#uRole").textContent=m.role;$("#avatar").textContent=m.av;
-  $("#navActions").textContent=(ACTIONS[b.dataset.role]||[]).length;
+  $("#navActions").textContent=(ACTIONS[next]||[]).length||"";
   applyRoleVisibility();
-  const cur=$(".view.active").dataset.view;
-  if(RENDER[cur])RENDER[cur]();
-});
+  if(!fromModule)loadDefectModule();
+  renderCurrent();
+  refreshFiles();
+}
+$("#roleSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setRole(b.dataset.role);});
 
-$("#globalSearch").addEventListener("keydown",e=>{if(e.key==='Enter'){docFilter.q=e.target.value;go('documents');}});
+$("#globalSearch").addEventListener("keydown",e=>{if(e.key==='Enter'){docFilter.q=fileQuery=e.target.value;go('documents');}});
 
-/* ---------------- Supabase (live database for the Defects view) ----------------
-   Public page carries only the publishable (anon) key; the defects table is
-   read-only to anon via Row-Level Security. Synthetic test data only. */
+/* ---------------- Supabase (file storage when there is no Rectify server) ----------------
+   Test project. Anyone with this page can read what is stored there, so use made-up files only. */
 const SUPABASE_URL='https://keezfwocmorouyrujhpq.supabase.co';
 const SUPABASE_KEY='sb_publishable_8aQhUztYg_p43OgDaICPZg_q-_7_Lic';
-let sb=null, defLoaded=false, defLoading=false, defSource='synthetic';
+let sb=null;
 try{ if(window.supabase&&SUPABASE_URL&&SUPABASE_KEY){ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);} }catch(e){ console.warn('Supabase init failed',e); }
-function mapDbDefect(r){
-  const stage=r.stage, owner=stageById[stage]?stageById[stage].owner:null, closed=stage==='closed';
-  const dueDate=r.due_date||'', today=_dIso(new Date());
-  const overdue=!!dueDate&&['assigned','info'].includes(stage)&&dueDate<today;
-  const daysOverdue=overdue?Math.round((new Date(today)-new Date(dueDate))/864e5):0;
-  return {id:r.id,ref:r.ref,refLabel:r.ref_label,discipline:r.discipline,disciplineLabel:r.discipline_label,
-    sn:r.sn||'',stage,classification:r.classification,location:r.location||'',building:r.building||'',level:r.level||'',
-    description:r.description||'',contractorName:r.contractor_name||'',dueDate,overdue,daysOverdue,ageDays:r.age_days||0,
-    nRegister:r.n_register||0,nFix:r.n_fix||0,officer:r.officer||'',inspDate:r.insp_date||'',proposed:r.proposed||'',
-    fixNote:r.fix_note||'',remark:r.remark||'',rework:!!r.rework,owner,open:!closed,closedOn:r.closed_on||''};
+/* ---------------- The TCCC certificate: menu, form, attachment sheets and files ---------------- */
+const ITEMS=CERTIFICATE.items.map(i=>({...i,id:i.code.toLowerCase(),lines:i.lines||[]}));
+const itemById=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const itemOptions=(selected,blank='')=>(blank?`<option value="">${blank}</option>`:'')+ITEMS.map(i=>`<option value="${i.id}" ${i.id===selected?'selected':''}>${i.code} ${esc(i.name)}</option>`).join('');
+const longDate=iso=>new Date(iso+'T00:00').toLocaleDateString('en-SG',{day:'numeric',month:'long',year:'numeric'});
+let currentView='overview';
+let filed={documents:[],links:[]};
+let defectSummary=null; // Sent by the defect module: { total, open, safetyOpen }
+
+/* ---- How complete each item is, worked out from its files and the defect module ---- */
+const allFiles=()=>[...filed.documents.map(d=>({...d,kind:'documents'})),...filed.links.map(l=>({...l,kind:'links'}))];
+const filesOf=id=>allFiles().filter(f=>f.section===id);
+function lineFiles(item,line,files){
+  if(line==='NIL')return [];
+  return item.lines.length===1?files:files.filter(f=>Sorter.fitsLine(line,f.title,f.location||''));
 }
-async function loadDefectsFromSupabase(){
-  if(!sb||defLoaded||defLoading)return;
-  defLoading=true;
-  try{
-    const {data,error}=await sb.from('defects').select('*');
-    if(error)throw error;
-    if(data&&data.length){DEFECTS.length=0;data.map(mapDbDefect).forEach(d=>DEFECTS.push(d));defSource='supabase';}
-  }catch(e){ defSource='synthetic (Supabase unreachable)'; console.warn('Supabase defects load failed',e); }
-  defLoaded=true; defLoading=false;
-  const active=$(".view.active");
-  if(active&&active.dataset.view==='defects')renderDefects();
+let progress={};
+function workOutProgress(){
+  const bySection=new Map(ITEMS.map(i=>[i.id,[]]));
+  allFiles().forEach(f=>bySection.get(f.section).push(f));
+  ITEMS.forEach(item=>{
+    const files=bySection.get(item.id), counts=item.lines.map(l=>lineFiles(item,l,files).length);
+    const have=counts.filter(Boolean).length;
+    let state, label;
+    if(!item.sheet){state=files.length?'ok':'na';label=files.length?`${files.length.toLocaleString()} file${files.length===1?'':'s'} added`:'Not applicable';}
+    else if(item.id==='b8'){
+      const d=defectSummary;
+      state=!d?'none':d.safetyOpen?'bad':d.open?'warn':'ok';
+      label=!d?'Loading defects':d.safetyOpen?`${d.open} open, ${d.safetyOpen} safety related`:d.open?`${d.open} open`:'All defects closed';
+    }
+    else if(item.ends){state=item.ends<_dIso(new Date())?'ok':'warn';label=(state==='ok'?'Ended ':'Ends ')+longDate(item.ends);}
+    else if(item.lines[0]==='NIL'){state='ok';label='Nil';}
+    else{state=!have?'none':have===counts.length?'ok':'warn';label=!have?'No files yet':counts.length===1?'Files attached':`${have} of ${counts.length} rows have files`;}
+    progress[item.id]={state,label,counts,files:files.length};
+  });
+}
+function paintProgress(){
+  workOutProgress();
+  $$("[data-count]").forEach(el=>{const n=progress[el.dataset.count].files;el.textContent=n?n.toLocaleString():'';});
+  $$("[data-dot]").forEach(el=>{el.className='sdot '+progress[el.dataset.dot].state;el.hidden=progress[el.dataset.dot].state==='na';});
+  $$("[data-label]").forEach(el=>{el.textContent=progress[el.dataset.label].label;});
+  // Items marked Not Applicable show a remark only once someone files something there.
+  $$("[data-extra]").forEach(el=>{el.hidden=progress[el.dataset.extra].state==='na';});
+  $$(".nav-item.na").forEach(el=>el.classList.toggle("no-files",progress[el.dataset.view].state==='na'));
+  if(currentView==='overview')paintStateLine();
+  if(currentView==='acceptance')renderAcceptance();
+  if(itemById[currentView]){renderItemHead();renderSheet();}
 }
 
-/* ---------------- Defect register upload (LTA Civil / LTA E&M) — ported from original Rectify ---------------- */
-const REG_FIELDS=[
-  {id:'sn',label:'S/N',req:true,pats:[/^s\/?n\b/,/^serial/,/^no\.?$/,/^item\s*no/]},
-  {id:'officer',label:'Inspection Officer',pats:[/inspection officer/,/comment by/]},
-  {id:'inspDates',label:'Dates of Inspection',pats:[/dates? of inspection/]},
-  {id:'location',label:'Location',pats:[/^location/]},
-  {id:'building',label:'Building',pats:[/^building/]},
-  {id:'level',label:'Level / Room',pats:[/^level/,/rm name/,/^room/]},
-  {id:'description',label:'Defect Description',req:true,pats:[/defect description/,/^description/]},
-  {id:'proposed',label:'Proposed Rectification',pats:[/proposed rectification/,/^proposed/]},
-  {id:'classification',label:'Defect Classification',pats:[/classification/]},
-  {id:'action',label:'Action / Remarks',pats:[/^remarks?$/,/^action$/]},
-  {id:'followUp',label:'Timeline to Follow-up',pats:[/timeline/,/follow-?\s?up/]},
-  {id:'contact',label:'Contact Person',pats:[/contact person/,/^contact/]},
-  {id:'remark',label:'Remark',pats:[/^remark$/]}
-];
-const REG_TEMPLATE_HEADERS=['S/N','Status','Inspection Officer / Comment by (Dept & Name)','Dates of Inspection(s)','Dates of Rectification(s) by LTA',"Defect's Date Closed",'Location','Building No','Level / Rm Name / Rm No.','Defect Description','Proposed Rectification / Improvements','Defect Classification','Defect Photos with dates (Before by STEL)','Action','Timeline to Follow-up (by LTA)','Contact Person (STEL)','Action Party (LTA)','Defect Rectification (by LTA)','Sign-Off by STEL','Remark'];
-const regNorm=s=>String(s==null?'':s).toLowerCase().replace(/\s+/g,' ').trim();
-function regDetectHeader(rows){let best=-1,bs=0;for(let i=0;i<Math.min(rows.length,25);i++){const cells=(rows[i]||[]).map(regNorm);let sc=0;REG_FIELDS.forEach(f=>{if(cells.some(c=>c&&f.pats.some(p=>p.test(c))))sc++;});if(sc>bs){bs=sc;best=i;}}return {row:best,score:bs};}
-function regMatchColumns(h){const map={};REG_FIELDS.forEach(f=>{for(let i=0;i<h.length;i++){const c=regNorm(h[i]);if(c&&f.pats.some(p=>p.test(c))){map[f.id]=i;break;}}});return map;}
-function regNormClass(raw){const k=regNorm(raw);if(!k)return 'Unclassified';if(k.includes('safety'))return 'Safety Related';if(k.includes('major'))return 'Major';if(k.includes('minor'))return 'Minor';if(k.includes('improve'))return 'Improvement';return 'Unclassified';}
-function regFingerprint(x){return [x.location,x.building,x.level,x.description].map(regNorm).join('|');}
-function regExtract(rows,hdr,map){
-  const get=(row,id)=>map[id]!=null?String(row[map[id]]==null?'':row[map[id]]).trim():'';
-  const records=[];
-  for(let i=hdr+1;i<rows.length;i++){const row=rows[i]||[];const description=get(row,'description');const sn=get(row,'sn');if(!description&&!sn)continue;records.push({sn,description,location:get(row,'location'),building:get(row,'building'),level:get(row,'level'),classificationRaw:get(row,'classification'),proposed:get(row,'proposed'),officer:get(row,'officer'),remark:get(row,'remark')||get(row,'action')});}
-  return records;
+/* ---- Menu ---- */
+function renderMenu(){
+  const row=(view,name)=>`<button class="nav-item" data-view="${view}"><span class="nm">${name}</span></button>`;
+  $("#nav").innerHTML=`
+    ${row('overview','Overview')}
+    <button class="nav-item" data-view="actions"><span class="nm">My Actions</span><span class="badge" id="navActions"></span></button>
+    <div class="nav-group"><span>TCCC certificate</span><span>Files</span></div>
+    ${ITEMS.map(i=>`<button class="nav-item ${i.sheet?'':'na'}" data-view="${i.id}" title="${i.code} ${esc(i.form)}"><span class="num">${i.code}</span><span class="nm long">${esc(i.name)}</span><span class="cnt" data-count="${i.id}"></span><span class="sdot" data-dot="${i.id}"></span></button>`).join('')}
+    ${row('acceptance','Acceptance and signatures')}
+    <button class="nav-item" id="moreBtn" aria-expanded="false" style="margin-top:14px;color:var(--ink-2)"><span class="nm">More</span><span aria-hidden="true">▾</span></button>
+    <div id="moreList" hidden>
+      ${row('documents','All files')}${row('systems','Systems &amp; Assets')}${row('packages','Contracts')}${row('reports','Reports')}
+      <button class="nav-item" id="navAccess" data-view="access"><span class="nm">Access &amp; Accounts</span></button>${row('integrations','Integrations')}${row('settings','Settings')}
+    </div>`;
+  $("#moreBtn").onclick=()=>showMore($("#moreList").hidden);
 }
-function regParse(buf){
-  const wb=XLSX.read(buf,{type:'array'});
-  let best={sheet:wb.SheetNames[0],rows:[],hdr:-1,score:-1};
-  wb.SheetNames.forEach(name=>{const ws=wb.Sheets[name];if(!ws)return;const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});const d=regDetectHeader(rows);if(d.score>best.score)best={sheet:name,rows,hdr:d.row,score:d.score};});
-  if(best.hdr<0)return {error:'Could not find a header row that looks like a defect register. Check the file or use the template.'};
-  const headers=best.rows[best.hdr]||[];const map=regMatchColumns(headers);
-  if(map.description==null&&map.sn==null)return {error:'Could not match the required columns (S/N and Defect Description). Use the template headers, or map them by hand in the review step.'};
-  return {sheet:best.sheet,headerRow:best.hdr,headers,map,rows:best.rows,records:regExtract(best.rows,best.hdr,map)};
+function showMore(open){$("#moreList").hidden=!open;$("#moreBtn").setAttribute('aria-expanded',open);}
+
+/* ---- Overview: the certificate itself. Every part opens its own tab. ---- */
+function paintStateLine(){
+  const d=defectSummary, box=$("#stateLine");if(!box)return;
+  const waiting=ITEMS.filter(i=>['none','warn'].includes(progress[i.id].state)&&!i.ends&&i.id!=='b8');
+  const blocked=!!(d&&d.safetyOpen);
+  box.className='state-line '+(blocked?'bad':d&&!d.open&&!waiting.length?'ok':'');
+  box.innerHTML=`<div><b>${blocked?'Not ready for handover':waiting.length||!d||d.open?'In preparation':'Ready for signatures'}</b><br>${blocked?`${d.safetyOpen} safety-related defect${d.safetyOpen===1?' is':'s are'} still open. `:''}${waiting.length?`${waiting.length} attachment${waiting.length===1?'':'s'} still need${waiting.length===1?'s':''} files.`:''}</div>${blocked?'<button class="btn primary">Open Defect Module</button>':''}`;
+  const b=$("button",box);if(b)b.onclick=()=>go('b8');
 }
-function regNextRef(discipline){return DEFECTS.filter(d=>d.discipline===discipline).reduce((m,d)=>Math.max(m,d.ref),0)+1;}
-function regToDefects(records,discipline){
-  const existing=new Set(DEFECTS.filter(d=>d.discipline===discipline).map(regFingerprint));
-  const prefix=discipline==='civil'?'C':'E';const label=discipline==='civil'?'Civil':'E&M';
-  let ref=regNextRef(discipline);const fresh=[];let dup=0;const today=_dIso(new Date());
-  records.forEach((r,i)=>{if(existing.has(regFingerprint(r))){dup++;return;}const rn=ref++;fresh.push({id:'UP'+Date.now()+'_'+i,ref:rn,refLabel:prefix+rn,discipline,disciplineLabel:label,sn:r.sn||'',stage:'new',classification:regNormClass(r.classificationRaw),location:r.location||'',building:r.building||'',level:r.level||'',description:r.description||'',contractorName:'',dueDate:'',overdue:false,daysOverdue:0,ageDays:0,nRegister:0,nFix:0,officer:r.officer||'',inspDate:today,proposed:r.proposed||'',fixNote:'',remark:r.remark||'',rework:false,owner:'lta',open:true,closedOn:''});});
-  return {fresh,dup};
+function renderOverview(){
+  const c=CERTIFICATE, tick='<span aria-label="Yes">√</span>';
+  const sign=s=>s?`<td class="sign" data-to="acceptance"><button class="arrow">${s.position.toUpperCase()}:</button><span>Name, Designation, Signature, Date</span></td>`:'<td></td>';
+  const [r1,o1,r2,o2,r3]=c.signatures;
+  $("#view-overview").innerHTML=`<div id="stateLine" class="state-line"></div>
+    <div class="paper" aria-label="TCCC certificate">
+      <table><tr><td class="org">Land Transport Authority</td><td class="org" style="text-align:right">Draft on screen. Not a signed certificate.</td></tr></table>
+      <table><tr><td class="t">CERTIFICATE OF TRANSFER OF CARE CUSTODY AND CONTROL</td><td class="t c" style="width:90px">TCCC</td></tr></table>
+      <table>
+        <tr data-to="packages"><td style="width:150px">CONTRACT NO:</td><td><button>${esc(c.contract)}</button></td><td class="c" rowspan="3" style="width:190px">${esc(c.number)}<br><small>(CONTRACT#) SEQ no</small></td></tr>
+        <tr data-to="packages"><td>DESCRIPTION</td><td><button>${esc(c.title.toUpperCase())}</button></td></tr>
+        <tr data-to="packages"><td>CONTRACTOR</td><td><button>${esc(c.contractor)}</button></td></tr>
+      </table>
+      <table><tr data-to="systems"><td class="sec c" style="width:46px">A</td><td class="sec"><button>Description Of Work/System/Sub-System Handed Over To The Operator</button></td></tr></table>
+      <table>
+        <tr><td class="sec c" style="width:46px">B</td><td class="sec" colspan="4">The following documents are attached in this certificate</td></tr>
+        <tr><th></th><th class="c">Document</th><th class="c" style="width:86px">Attached</th><th class="c" style="width:92px">Not Applicable</th><th class="c" style="width:250px">REMARKS</th></tr>
+        ${ITEMS.map((i,n)=>`<tr data-to="${i.id}"><td class="c">${n+1}</td><td><button>${esc(i.form)}</button></td><td class="c">${i.sheet?tick:''}</td><td class="c">${i.sheet?'':tick}</td><td>${i.sheet?`<span class="live"><span class="sdot" data-dot="${i.id}"></span><span>Sheet ${i.sheet}<span class="hide-s">: <span data-label="${i.id}"></span></span></span></span>`:`<span class="live" data-extra="${i.id}"><span class="sdot" data-dot="${i.id}"></span><span data-label="${i.id}"></span></span>`}</td></tr>`).join('')}
+      </table>
+      <table>
+        <tr><td class="sec c" colspan="2">C &nbsp; Recommendation and Acceptance</td></tr>
+        <tr><th class="c"><b>LTA</b></th><th class="c"><b>THE OPERATOR</b></th></tr>
+        <tr>${sign(r1)}${sign(o1)}</tr><tr>${sign(r2)}${sign(o2)}</tr><tr>${sign(r3)}${sign()}</tr>
+      </table>
+    </div>`;
+  $("#view-overview").onclick=e=>{const t=e.target.closest('[data-to]');if(t)go(t.dataset.to);};
+  paintProgress();
 }
-function regDbRow(d){return {id:d.id,ref:d.ref,ref_label:d.refLabel,discipline:d.discipline,discipline_label:d.disciplineLabel,sn:d.sn,stage:d.stage,classification:d.classification,location:d.location,building:d.building,level:d.level,description:d.description,contractor_name:d.contractorName,due_date:null,age_days:0,n_register:0,n_fix:0,officer:d.officer,insp_date:d.inspDate||null,proposed:d.proposed,fix_note:'',remark:d.remark,rework:false,closed_on:null};}
-function regDownloadTemplate(){try{const ws=XLSX.utils.aoa_to_sheet([REG_TEMPLATE_HEADERS]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Defects');XLSX.writeFile(wb,'Defect_Register_Template.xlsx');}catch(e){alert('Could not generate template: '+e.message);}}
-function openUploadModal(discipline){
-  if(typeof XLSX==='undefined'){alert('The spreadsheet library is still loading — try again in a moment. (On the artifact preview, uploads work only on the hosted site.)');return;}
-  let disc=discipline||'civil';let parsed=null;
-  const m=defModal({title:'Upload defect register',width:760,body:'<div id="upBody"></div>',footer:'<div id="upFoot" style="display:flex;gap:9px;width:100%;justify-content:flex-end"></div>'});
-  const body=$("#upBody",m.el),foot=$("#upFoot",m.el);
-  const discTabs=()=>`<div class="seg" id="upDisc" style="margin-bottom:14px"><button class="${disc==='civil'?'on':''}" data-d="civil">LTA Civil</button><button class="${disc==='em'?'on':''}" data-d="em">LTA E&amp;M</button></div>`;
-  function pick(err){parsed=null;
-    body.innerHTML=discTabs()+`<div class="updrop" id="updrop"><div style="font-size:26px">⬆</div><h3 style="margin:8px 0 2px">Drop your ${disc==='civil'?'Civil':'E&M'} defect register here</h3><p class="muted" style="margin:0">or <u>browse</u> to choose a file</p><p class="muted" style="font-size:11.5px;margin:6px 0 0">.xlsx, .xlsm or .csv</p><input type="file" id="upfile" accept=".xlsx,.xlsm,.xls,.csv" hidden></div>${err?`<div class="flag" style="margin-top:12px">⚠ <span>${esc(err)}</span></div>`:''}<div class="upfacts"><div>🛡 <span><b>Your file is read in your browser.</b> The Excel file itself isn’t uploaded; only the defect rows are added.</span></div><div>↔ <span><b>Only new defects are added.</b> Rows already in the register (same location + description) are left unchanged.</span></div><div>📄 <span><b>New to this?</b> <button class="link" id="uptpl">Download the Excel template</button></span></div></div>`;
-    $("#upDisc",body).onclick=e=>{const b=e.target.closest('button[data-d]');if(b){disc=b.dataset.d;pick();}};
-    const drop=$("#updrop",body),input=$("#upfile",body);
-    drop.onclick=()=>input.click();
-    input.onchange=()=>input.files[0]&&readFile(input.files[0]);
-    ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
-    ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
-    drop.addEventListener('drop',e=>{if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0]);});
-    $("#uptpl",body).onclick=regDownloadTemplate;
-    foot.innerHTML='<button class="btn" data-close>Cancel</button>';
+
+/* ---- One item: heading and attachment sheet ---- */
+function renderItemHead(){
+  const box=$("#itemHead"), at=ITEMS.findIndex(i=>i.id===currentView), item=ITEMS[at];
+  box.hidden=!item;
+  if(!item){box.innerHTML='';return;}
+  const p=progress[item.id], step=(to,text)=>to?`<button class="btn" data-step="${to.id}" title="${to.code} ${esc(to.name)}">${text}</button>`:'';
+  box.innerHTML=`<div class="ih"><div class="big">${item.code}</div>
+    <div class="mid"><h1>${esc(item.name)}</h1><div class="meter" style="margin-top:7px">${chipFor({ok:'ok',warn:'warn',bad:'bad',none:'muted',na:'muted'}[p.state],esc(p.label))}</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-step="overview">Certificate</button>${item.id==='b8'&&api?'<button class="btn" id="toFiles">Files</button>':''}${step(ITEMS[at-1],'‹ Previous')}${step(ITEMS[at+1],'Next ›')}</div></div>`;
+  $$("[data-step]",box).forEach(b=>b.onclick=()=>go(b.dataset.step));
+  const files=$("#toFiles",box);if(files)files.onclick=()=>$("#filesPanel").scrollIntoView({behavior:'smooth'});
+}
+let lineFilter=null; // Row of the sheet whose files are listed, or null for all.
+function renderSheet(){
+  const box=$("#itemSheet"), item=itemById[currentView];
+  box.hidden=!item||item.id==='b8';
+  if(box.hidden){box.innerHTML='';return;}
+  if(!item.sheet){box.innerHTML=`<div class="paper"><table><tr><td>${esc(item.form)}</td></tr><tr><td>Marked <b>Not Applicable</b> on the certificate. ${progress[item.id].files?'It now has files, so check whether the certificate should say Attached.':'You can still add files below if that changes.'}</td></tr></table></div>`;return;}
+  const {counts}=progress[item.id], canFilter=item.lines.length>1;
+  box.innerHTML=`<div class="paper"><table>
+      <tr><td class="org">Contract ${esc(CERTIFICATE.contract)}: Attachment to TCCC</td><td class="org" style="width:140px">Sheet No. ${item.sheet}</td></tr>
+      <tr><td class="t c" colspan="2">${item.code} ${esc(item.form)}</td></tr></table>
+    <table><tr><th style="width:46px">No.</th><th>Description</th><th style="width:120px">Files</th></tr>
+      ${item.lines.map((l,n)=>`<tr ${canFilter?`data-to="${n}"`:''} class="${lineFilter===n?'on':''}"><td class="c">${n+1}</td><td>${canFilter?`<button aria-pressed="${lineFilter===n}">${esc(l)}</button>`:esc(l)}</td><td>${l==='NIL'||item.ends?'':counts[n]?`<span class="live"><span class="sdot ok"></span>${counts[n].toLocaleString()}</span>`:'<span class="live"><span class="sdot none"></span>None yet</span>'}</td></tr>`).join('')}
+      <tr><td colspan="3"><b>Remarks:</b> ${esc(item.remark||SHEET_REMARK)}</td></tr></table></div>
+    ${canFilter?'<p class="muted" style="font-size:13.5px;margin:8px 0 0">Select a row to list only its files. Files are matched to rows by name, so check them.</p>':''}`;
+  $$("tr[data-to]",box).forEach(r=>r.onclick=()=>{const n=+r.dataset.to;lineFilter=lineFilter===n?null:n;fileLimit=50;renderSheet();loadStoredDocs();});
+}
+
+/* ---- Acceptance and signatures (section C) ---- */
+function renderAcceptance(){
+  const d=defectSummary, open=ITEMS.filter(i=>['none','warn'].includes(progress[i.id].state)&&!i.ends&&i.id!=='b8');
+  const conditions=[
+    ['No safety-related defects open',d?d.safetyOpen===0:null,d?`${d.safetyOpen} open`:'Loading','b8'],
+    ['Every attachment has its files',!open.length,open.length?open.map(i=>i.code).join(', ')+' incomplete':'Complete',open[0]?open[0].id:'overview']
+  ];
+  const ready=conditions.every(c=>c[1]);
+  $("#view-acceptance").innerHTML=`<div class="page-head"><div><h1>Acceptance and signatures</h1><p>Section C of the certificate. Signing opens when both conditions are met.</p></div><button class="btn" data-to="overview">Certificate</button></div>
+    <div class="paper" style="margin-bottom:18px"><table><tr><td class="sec" colspan="2">Conditions for handover</td></tr>${conditions.map(([t,ok,note,to])=>`<tr data-to="${to}"><td><button>${t}</button></td><td style="width:260px">${chipFor(ok?'ok':'bad',esc(ok?'Met':note))}</td></tr>`).join('')}</table></div>
+    <div class="paper"><table><tr><td class="sec" colspan="3">Recommendation and Acceptance</td></tr><tr><th>Party</th><th>Position</th><th>Name, designation, signature, date</th></tr>
+      ${CERTIFICATE.signatures.map(s=>`<tr><td>${s.side}</td><td>${s.position}</td><td class="muted">${ready?'Waiting for signature':'Not open yet'}</td></tr>`).join('')}</table></div>
+    <p class="muted" style="font-size:13.5px;max-width:70ch">This demo does not collect signatures. LTA needs to approve the signing method first.</p>`;
+  $("#view-acceptance").onclick=e=>{const t=e.target.closest('[data-to]');if(t)go(t.dataset.to);};
+}
+
+/* ---- B8: the original Rectify defect module, running in its own frame ---- */
+let defectFrame=null;
+function loadDefectModule(){
+  defectFrame=document.createElement('iframe');
+  defectFrame.src='defects/index.html';
+  defectFrame.title='Rectify defect module';
+  $("#view-defects").replaceChildren(defectFrame);
+}
+function toDefects(message){defectFrame.contentWindow.postMessage(message,'*');}
+window.addEventListener('message',e=>{
+  if(!defectFrame||e.source!==defectFrame.contentWindow||!e.data||e.data.from!=='defects')return;
+  const m=e.data;
+  if(m.type==='ready')toDefects({type:'role',role:role(),saveInParent:!!window.saveFile});
+  else if(m.type==='summary'){defectSummary=m;paintProgress();}
+  else if(m.type==='role')setRole(m.role,true);
+  else if(m.type==='save'&&window.saveFile)window.saveFile(m.name,m.blob);
+});
+function sendRegister(file,discipline){go('b8');toDefects({type:'register',file,discipline});}
+
+async function refreshFiles(){
+  if(api){
+    try{const [d,l]=await Promise.all([callApi('GET','documents'),callApi('GET','links')]);filed={documents:d.documents,links:l.links};}
+    catch(e){filed={documents:[],links:[],error:e.message};}
   }
-  async function readFile(file){
-    body.innerHTML=discTabs()+`<div style="text-align:center;padding:30px"><div style="font-size:22px">⏳</div><p class="muted">Reading ${esc(file.name)}…</p></div>`;
-    try{const buf=await file.arrayBuffer();const res=regParse(buf);if(res.error){pick(res.error);return;}parsed={file,res,built:regToDefects(res.records,disc)};review();}
-    catch(e){pick('That file could not be read: '+(e.message||e));}
-  }
-  function review(){
-    const {file,res,built}=parsed;const matched=Object.keys(res.map).length;
-    body.innerHTML=discTabs()+
-      `<div class="upstats"><div class="stat"><b style="color:var(--ok)">${built.fresh.length}</b><span>New defects</span></div><div class="stat"><b>${built.dup}</b><span>Already in register</span></div><div class="stat"><b>${res.records.length}</b><span>Rows read</span></div><div class="stat"><b>${matched}/${REG_FIELDS.length}</b><span>Columns matched</span></div></div>`+
-      `<div class="two" style="margin-top:14px"><div class="card"><div class="ch"><h3>Source</h3></div><div class="cb"><div class="mini-row"><span class="muted">File</span><b>${esc(file.name)}</b></div><div class="mini-row"><span class="muted">Sheet</span><b>${esc(res.sheet)}</b></div><div class="mini-row"><span class="muted">Header row</span><b>${res.headerRow+1}</b></div><div class="mini-row"><span class="muted">Goes to</span><b>LTA ${disc==='civil'?'Civil':'E&M'}</b></div></div></div>`+
-      `<div class="card"><div class="ch"><h3>Columns</h3><span class="muted" style="font-size:12px">${matched}/${REG_FIELDS.length} matched · adjust if needed</span></div><div class="cb" style="max-height:200px;overflow:auto">${REG_FIELDS.map(f=>`<div class="mini-row"><span class="muted">${esc(f.label)}${f.req?' *':''}</span><select data-map="${f.id}" style="max-width:210px;height:30px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff"><option value="">— not in file —</option>${res.headers.map((h,i)=>(h!=null&&String(h).trim()!=='')?`<option value="${i}" ${res.map[f.id]===i?'selected':''}>${esc(String(h).slice(0,38))}</option>`:'').join('')}</select></div>`).join('')}</div><div style="padding:10px 16px;border-top:1px solid var(--line-2);text-align:right"><button class="btn sm" id="upApplyCols">Apply column changes</button></div></div></div>`+
-      (built.fresh.length?`<div class="card" style="margin-top:14px"><div class="ch"><h3>New defects preview</h3><span class="muted" style="font-size:12px">first ${Math.min(8,built.fresh.length)} of ${built.fresh.length}</span></div><div class="tbl-wrap"><table class="grid-table"><thead><tr><th>Ref</th><th>S/N</th><th>Description</th><th>Classification</th><th>Location</th></tr></thead><tbody>${built.fresh.slice(0,8).map(d=>`<tr><td><b class="sn">${esc(d.refLabel)}</b></td><td>${esc(d.sn)}</td><td>${esc(d.description)}</td><td>${esc(d.classification)}</td><td>${esc(d.location)}</td></tr>`).join('')}</tbody></table></div></div>`:`<div class="flag" style="margin-top:14px">ⓘ <span>Every row in this file is already in the register, so nothing new would be added.</span></div>`);
-    $("#upDisc",body).onclick=e=>{const b=e.target.closest('button[data-d]');if(b){disc=b.dataset.d;parsed.built=regToDefects(res.records,disc);review();}};
-    const applyCols=$("#upApplyCols",body);if(applyCols)applyCols.onclick=()=>{const nm={};$$('[data-map]',body).forEach(sel=>{if(sel.value!=='')nm[sel.dataset.map]=+sel.value;});if(nm.description==null&&nm.sn==null){alert('Map at least S/N or Defect Description.');return;}res.map=nm;res.records=regExtract(res.rows,res.headerRow,nm);parsed.built=regToDefects(res.records,disc);review();};
-    foot.innerHTML=`<button class="btn" id="upback">Choose another file</button><button class="btn primary" id="upgo" ${built.fresh.length?'':'disabled'}>${built.fresh.length?'Import '+built.fresh.length+' new defect'+(built.fresh.length>1?'s':'')+' to LTA '+(disc==='civil'?'Civil':'E&M'):'No new defects'}</button>`;
-    $("#upback",foot).onclick=()=>pick();
-    $("#upgo",foot).onclick=doImport;
-  }
-  async function doImport(){
-    const {built}=parsed;const go_=$("#upgo",foot);go_.disabled=true;go_.textContent='Importing…';
+  paintProgress();
+  loadStoredDocs();
+}
+function toast(text){
+  $$(".toast").forEach(t=>t.remove());
+  const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=text;document.body.append(t);setTimeout(()=>t.remove(),5000);
+}
+
+/* ---- Files of one item, or of all items ---- */
+let fileQuery='', fileLimit=50;
+function renderFilesPanel(){
+  const box=$("#filesPanel"), item=itemById[currentView], all=currentView==='documents';
+  box.hidden=!(all||(item&&api));
+  if(box.hidden){box.innerHTML='';return;}
+  if(!all)fileQuery='';
+  fileLimit=50;
+  box.innerHTML=`<div class="card" style="margin-top:16px"><div class="ch" style="flex-wrap:wrap;gap:9px"><h3>${all?'Files in every item':'Files'}</h3>
+    <div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center"><input id="fpSearch" class="fsearch" type="search" aria-label="Search files" placeholder="Search files" value="${esc(fileQuery)}" style="padding-left:12px;width:180px" ${api?'':'hidden'}>${api&&can('connect')?'<button class="btn sm" id="fpConnect">Connect external source</button>':''}${can('add')?'<button class="btn sm primary" id="fpUpload">Upload file</button>':''}</div></div>
+    <div id="docStoreList"><div class="cb"><span class="muted">Loading…</span></div></div>
+    ${api?'<p class="muted" style="font-size:12.5px;margin:0;padding:10px 16px;border-top:1px solid var(--line-2)">Files are checked before anyone can view or download them. This demo checks only file type, macros and a test signature. It is not a malware scan.</p>':''}</div>`;
+  const connect=$("#fpConnect",box), upload=$("#fpUpload",box);
+  if(connect)connect.onclick=()=>openConnector(item?item.id:'');
+  if(upload)upload.onclick=()=>openDocUpload(item?item.id:'');
+  $("#fpSearch",box).oninput=e=>{fileQuery=e.target.value;fileLimit=50;loadStoredDocs();};
+  loadStoredDocs();
+}
+function listFiles(box){
+  const all=currentView==='documents', q=fileQuery.trim().toLowerCase();
+  if(filed.error){box.innerHTML=`<div class="cb muted">Could not load files: ${esc(filed.error)}</div>`;return;}
+  const item=itemById[currentView], here=all?allFiles():filesOf(currentView);
+  const mine=item&&lineFilter!==null?lineFiles(item,item.lines[lineFilter],here):here;
+  const found=mine.filter(f=>!q||`${f.title} ${f.location}`.toLowerCase().includes(q));
+  if(!found.length){box.innerHTML=`<div class="cb"><span class="muted">${mine.length?'No files match your search.':here.length?'No files match this row yet.':role()==='operator'?'LTA has not released any files to you yet.':'No files yet. Connect an external source or upload one.'}</span></div>`;return;}
+  const buttons=f=>{
+    if(f.kind==='links')return `<button class="btn sm" data-act="view">View</button>${can('add')?'<button class="btn sm" data-act="save" title="Screen the file and keep a copy in Rectify">Save a copy</button>':''}`;
+    if(f.scan.result!=='passed')return '';
+    return `<button class="btn sm" data-act="view">View</button><a class="btn sm" href="api/documents/${f.id}/file">Download</a>
+      ${can('loadDefects')&&/\.(xlsx|xlsm|xls|csv)$/i.test(f.title)?'<button class="btn sm" data-act="defects">Load as defects</button>':''}
+      ${can('release')?`<button class="btn sm ${f.released?'':'primary'}" data-act="release">${f.released?'Withdraw':'Release to Operator'}</button>`:''}`;
+  };
+  const status=f=>f.kind==='links'?chipFor('info','In Google Drive'):f.scan.result!=='passed'?chipFor('bad','Blocked')+`<div class="muted" style="font-size:12.5px;margin-top:3px">${esc(f.scan.reason)}</div>`:f.released?chipFor('ok','Released'):chipFor('warn','Not released');
+  box.innerHTML=`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>File</th><th>Status</th><th>${can('add')?'TCCC item':''}</th><th></th></tr></thead><tbody>${found.slice(0,fileLimit).map((f,n)=>`<tr data-n="${n}">
+    <td style="overflow-wrap:anywhere"><b>${esc(f.title)}</b><div class="muted" style="font-size:12.5px">${esc([(f.location||f.origin||'').replace(/\/$/,''),f.revision>1?'revision '+f.revision:'',f.size?fmtSize(f.size):'','added by '+f.addedBy].filter(Boolean).join(' · '))}</div></td>
+    <td>${status(f)}</td><td>${can('add')?`<select class="move" aria-label="TCCC item for ${esc(f.title)}">${itemOptions(f.section)}</select>`:''}</td>
+    <td><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${buttons(f)}</div></td></tr>`).join('')}</tbody></table></div>${found.length>fileLimit?`<div class="cb"><button class="btn" id="fpMore">Show more (${(found.length-fileLimit).toLocaleString()} left)</button></div>`:''}`;
+  const more=$("#fpMore",box);if(more)more.onclick=()=>{fileLimit+=100;listFiles(box);};
+  const act={
+    view:f=>openViewer(f.title,()=>fetchFile(f.kind==='links'?`links/${f.id}/view`:`documents/${f.id}/file`)),
+    save:async f=>{await callApi('POST',`links/${f.id}/save`);toast('Copy saved in Rectify.');await refreshFiles();},
+    release:async f=>{await callApi('POST',`documents/${f.id}/release`,{released:!f.released});await refreshFiles();},
+    defects:async f=>sendRegister(new File([await fetchFile(`documents/${f.id}/file`)],f.title),'civil')
+  };
+  $$("tr[data-n]",box).forEach(tr=>{
+    const f=found[tr.dataset.n];
+    $$("[data-act]",tr).forEach(b=>b.onclick=async()=>{
+      const text=b.textContent;b.disabled=true;b.textContent='Working…';
+      try{await act[b.dataset.act](f);}catch(e){alert(e.message);}
+      b.disabled=false;b.textContent=text;
+    });
+    const move=$(".move",tr);
+    if(move)move.onchange=async()=>{
+      const to=itemById[move.value];
+      try{await callApi('POST',`${f.kind}/${f.id}/move`,{section:to.id});toast(`Moved to ${to.code} ${to.name}.`);}catch(e){alert(e.message);}
+      refreshFiles();
+    };
+  });
+}
+
+/* ---- Sort a connected folder into the TCCC items ---- */
+async function sortSource(source){
+  const m=defModal({title:'Sort “'+esc(source.name)+'” into TCCC items',width:900,body:'<div id="soBody"></div>',footer:'<div id="soFoot" style="display:flex;gap:9px;width:100%;align-items:center"></div>'});
+  const body=$("#soBody",m.el), foot=$("#soFoot",m.el), files=[], problems=[];
+  let folders=0, skipped=0, stopped=false;
+  const queue=[{id:'',path:[]}];
+  body.innerHTML='<p role="status" id="soCount" style="font-size:16px;text-align:center;padding:26px 10px"></p>';
+  foot.innerHTML='<span class="muted" style="flex:1;font-size:13px">Rectify reads names only. Nothing is copied or changed in Drive.</span><button class="btn" id="soStop">Stop and use what was found</button>';
+  $("#soStop",foot).onclick=e=>{stopped=true;e.target.disabled=true;};
+  const progress=()=>{$("#soCount",body).textContent=`Reading Google Drive: ${files.length.toLocaleString()} files found in ${folders} folders, ${queue.length} folders to go`;};
+  progress();
+  const readFolder=async({id,path})=>{
+    const read=()=>callApi('GET',`sources/${source.id}/items`+(id?'?folder='+id:''));
     try{
-      if(sb){const {error}=await sb.from('defects').insert(built.fresh.map(regDbRow));if(error)throw error;defLoaded=false;defLoading=false;await loadDefectsFromSupabase();}
-      else{built.fresh.forEach(d=>DEFECTS.push(d));}
-      m.close();defState.stage=['new'];defState._disc=disc;defState.page=1;go('defects');
-      alert('Imported '+built.fresh.length+' new '+(disc==='civil'?'Civil':'E&M')+' defect(s)'+(sb?' — saved to the Supabase database.':' (in-memory only; connect the database to persist).'));
-    }catch(e){go_.disabled=false;go_.textContent='Import';alert('Could not import: '+(e.message||e));}
-  }
-  pick();
+      // Google sometimes refuses a request when many arrive together, so try once more.
+      const {items}=await read().catch(()=>new Promise(r=>setTimeout(r,2000)).then(read));
+      for(const i of items){
+        if(i.folder)queue.push({id:i.id,path:[...path,i.name]});
+        else if(Sorter.isJunk(i.name))skipped++;
+        else{const s=Sorter.sortFile(i.name,path);files.push({id:i.id,name:i.name,path:path.join(' / '),item:i.filed||s.item,why:i.filed?'already filed':s.why});}
+      }
+      folders++;
+    }catch(e){problems.push(`${path.join(' / ')||source.name}: ${e.message}`);}
+  };
+  while(queue.length&&!stopped&&document.contains(m.el)){await Promise.all(queue.splice(0,6).map(readFolder));if(document.contains(m.el))progress();}
+  if(!document.contains(m.el))return;
+
+  const open=new Set(['']);
+  const review=()=>{
+    const groups=[{id:'',code:'?',name:'Needs a decision'},...ITEMS].map(g=>({...g,files:files.filter(f=>(f.item||'')===g.id)})).filter(g=>g.files.length);
+    const placed=files.filter(f=>f.item).length;
+    body.innerHTML=`<p style="margin:0 0 12px"><b>${placed.toLocaleString()} of ${files.length.toLocaleString()} files sorted.</b> Check the groups, change any that are wrong, then add them.${skipped?` ${skipped} system file${skipped===1?' was':'s were'} skipped.`:''}${stopped&&queue.length?` Stopped early: ${queue.length} folders were not read.`:''}</p>
+      ${problems.length?`<div class="flag" role="alert" style="margin-bottom:12px">⚠ <span><b>${problems.length} folder${problems.length===1?'':'s'} could not be read.</b><br>${problems.slice(0,5).map(esc).join('<br>')}</span></div>`:''}
+      ${files.length?'':'<p class="muted">There are no files in this folder.</p>'}
+      ${groups.map(g=>{
+        const byFolder=new Map();g.files.forEach(f=>byFolder.has(f.path)?byFolder.get(f.path).push(f):byFolder.set(f.path,[f]));
+        return `<details class="sort-g ${g.id?'':'ask'}" data-g="${g.id}" ${open.has(g.id)?'open':''}><summary><span class="num">${g.code}</span>${esc(g.name)} <span class="muted" style="font-weight:400">${g.files.length} file${g.files.length===1?'':'s'}</span></summary>
+          ${[...byFolder].slice(0,60).map(([path,list])=>`<div class="sort-r" style="background:var(--surface-2)"><div><b>${esc(path||source.name)}</b> <span class="muted">${list.length} file${list.length===1?'':'s'}</span></div><select data-folder="${esc(path)}" data-from="${g.id}" aria-label="Item for all files in ${esc(path||source.name)}">${itemOptions(g.id,g.id?'Leave out':'Move all to…')}</select></div>
+            ${list.slice(0,8).map(f=>`<div class="sort-r"><div style="padding-left:14px">${esc(f.name)}<div class="muted" style="font-size:12.5px">${esc(f.why)}</div></div><select data-one="${f.id}" aria-label="Item for ${esc(f.name)}">${itemOptions(f.item,'Leave out')}</select></div>`).join('')}${list.length>8?`<div class="sort-r muted"><div style="padding-left:14px">and ${list.length-8} more in this folder</div></div>`:''}`).join('')}
+          ${byFolder.size>60?`<div class="sort-r muted"><div>and ${byFolder.size-60} more folders</div></div>`:''}</details>`;}).join('')}`;
+    foot.innerHTML=`<span class="muted" style="flex:1;font-size:13px">${files.length-placed?`${files.length-placed} without an item will be left out.`:''}</span><button class="btn" data-close>Cancel</button><button class="btn primary" id="soGo" ${placed?'':'disabled'}>Add ${placed.toLocaleString()} files to their items</button>`;
+    $$("details",body).forEach(d=>d.ontoggle=()=>d.open?open.add(d.dataset.g):open.delete(d.dataset.g));
+    const place=(list,to)=>{list.forEach(f=>{f.item=to||null;f.why='chosen by you';});const top=body.closest('.dm-body').scrollTop;review();body.closest('.dm-body').scrollTop=top;};
+    $$("[data-folder]",body).forEach(s=>s.onchange=()=>place(files.filter(f=>f.path===s.dataset.folder&&(f.item||'')===s.dataset.from),s.value));
+    $$("[data-one]",body).forEach(s=>s.onchange=()=>place(files.filter(f=>f.id===s.dataset.one),s.value));
+    $("#soGo",foot).onclick=async e=>{
+      e.target.disabled=true;e.target.textContent='Adding…';
+      const links=files.filter(f=>f.item).map(f=>({itemId:f.id,section:f.item}));
+      try{
+        for(let i=0;i<links.length;i+=1000)await callApi('POST',`sources/${source.id}/links`,{links:links.slice(i,i+1000)});
+        m.close();await refreshFiles();
+        const used=new Set(links.map(l=>l.section));
+        $$(".nav-item").forEach(n=>{if(used.has(n.dataset.view)){n.classList.add('flash');setTimeout(()=>n.classList.remove('flash'),6000);}});
+        toast(`${links.length.toLocaleString()} files added to ${used.size} TCCC item${used.size===1?'':'s'}.`);
+        go(currentView==='documents'||itemById[currentView]?currentView:'overview');
+      }catch(err){alert('Could not add the files: '+err.message);review();}
+    };
+  };
+  review();
 }
 
 /* ---------------- Document ingest integrations (entry points) ---------------- */
-const DRIVE_CLIENT_ID='', DRIVE_API_KEY='', FORMSG_URL='';
-function openDriveImport(){
-  const configured=DRIVE_CLIENT_ID&&DRIVE_API_KEY;
-  defModal({title:'Import from Google Drive (external)',width:560,body:`
-    <p class="muted" style="font-size:13px;margin:0 0 12px">Bring documents in from an external party's Google Drive (for example a contractor's), via the Google Picker with their own sign-in.</p>
-    ${configured?`<p style="font-size:13px">Connected. Choose files to import into this contract.</p><button class="btn primary" onclick="alert('Prototype — would open the Google Picker and import the selected files through the Rectify API /api/drive/import.')">Open Google Picker</button>`:`<div class="flag">⚙ <span><b>Not configured yet.</b> Create a Google Cloud OAuth client ID + API key, add this site as an authorised JavaScript origin, then set them in the app config and backend env. The import runs through the Rectify API's <code>/api/drive/import</code> endpoint — scaffolded in <code>backend/</code>, see <code>ARCHITECTURE.md</code>.</span></div>`}
-  `,footer:`<button class="btn" data-close>Close</button>`});
+const FORMSG_URL='';
+// Set once the Rectify server answers. Stays null on static hosting.
+let api=null;
+const DRIVE_MODES={
+  'service-account':'Drive API with a Rectify service account, read-only',
+  'api-key':'Drive API, link-shared items only, read-only',
+  'link':'Link-shared folders, read-only (demo mode, no Google credentials)'
+};
+// Mirrors the server's rules so people only see buttons that work. The server decides.
+const ROLE_CAN={connect:['lta','admin','contractor'],browse:['lta','admin','contractor'],add:['lta','admin','contractor'],release:['lta'],loadDefects:['operator','admin']};
+const can=action=>ROLE_CAN[action].includes(role());
+
+async function callApi(method,path,body){
+  const isFile=body instanceof Blob;
+  const res=await fetch('api/'+path,{method,headers:{'X-Rectify':'1'},body:body===undefined?undefined:isFile?body:JSON.stringify(body)});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.error||'The Rectify server did not answer.');
+  return data;
 }
+async function fetchFile(path){
+  const res=await fetch('api/'+path);
+  if(!res.ok)throw new Error((await res.json().catch(()=>({}))).error||'The file could not be read.');
+  return res.blob();
+}
+async function signIn(roleId){api=await callApi('POST','session',{role:roleId});if(!api.user)throw new Error('No Rectify server');}
+
+const fileKind=f=>f.folder?'Folder':(f.name.match(/\.([a-z0-9]{2,5})$/i)||[,'File'])[1].toUpperCase();
+
+function openDriveImport(section){
+  if(!api){
+    defModal({title:'Import from Google Drive',width:520,body:`<p style="font-size:13px;margin:0">Google Drive import needs the Rectify server. This copy is running as a static page, so start it with <code>npm start</code> or open the AIrBASE deployment.</p>`,footer:`<button class="btn" data-close>Close</button>`});
+    return;
+  }
+  const m=defModal({title:'Google Drive',width:780,body:'<div id="drBody"></div>',footer:'<div id="drFoot" style="display:flex;gap:9px;width:100%;align-items:center;justify-content:flex-end"></div>'});
+  const body=$("#drBody",m.el), foot=$("#drFoot",m.el);
+  const errorBox=e=>`<div class="flag" role="alert" style="margin-bottom:12px;color:var(--bad)">⚠ <span>${esc(e.message)}</span></div>`;
+  const loading=text=>{body.innerHTML=`<p class="muted" role="status" style="padding:24px;text-align:center">${esc(text)}</p>`;foot.innerHTML='';};
+
+  async function showSources(error){
+    loading('Loading shared folders…');
+    let sources;
+    try{({sources}=await callApi('GET','sources'));}
+    catch(e){body.innerHTML=errorBox(e);return;}
+    const account=api.drive.accountEmail;
+    const connectForm=can('connect')?`
+      <form id="drConnect" style="margin-bottom:16px">
+        <div class="dfield"><label for="drLink">Google Drive link shared with us</label>
+        <input id="drLink" type="url" required placeholder="https://drive.google.com/drive/folders/…" style="width:100%"></div>
+        <div style="display:flex;gap:9px;align-items:flex-end">
+          <div class="dfield" style="flex:1;margin:0"><label for="drContract">Contract</label><select id="drContract">${api.user.contracts.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+          <button class="btn primary">Connect</button>
+        </div>
+        <p class="muted" style="font-size:12px;margin:8px 0 0">${account?`Ask the owner to share the folder with <b>${esc(account)}</b> as Viewer.`:'Works when the owner has shared it as “Anyone with the link”. Folders shared only with named people need a Rectify service account.'}</p>
+      </form>`:'';
+    body.innerHTML=(error?errorBox(error):'')+connectForm+`<h3 style="font-size:13px;margin:0 0 6px">Connected folders</h3>`+
+      (sources.length?`<div class="tbl-wrap"><table class="tbl"><tbody>${sources.map(s=>`<tr>
+        <td><b>${esc(s.name)}</b><div class="muted" style="font-size:11.5px">Contract ${esc(s.contract)} · connected by ${esc(s.connectedBy)}</div></td>
+        <td style="text-align:right;white-space:nowrap"><button class="btn sm primary" data-sort="${s.id}">Sort into TCCC items</button> <button class="btn sm" data-open="${s.id}">Browse</button> ${s.manageable?`<button class="btn sm" data-disconnect="${s.id}">Disconnect</button>`:''}</td></tr>`).join('')}</tbody></table></div>`
+      :`<p class="muted" style="font-size:13px">None yet. Paste a link above.</p>`);
+    foot.innerHTML='<button class="btn" data-close>Close</button>';
+    const form=$("#drConnect",body);
+    if(form)form.onsubmit=async e=>{
+      e.preventDefault();
+      const link=$("#drLink",form).value, contract=$("#drContract",form).value;
+      loading('Connecting to Google Drive…');
+      try{const {source}=await callApi('POST','sources',{link,contract});m.close();sortSource(source);}
+      catch(err){await showSources(err);const field=$("#drLink",body);if(field)field.value=link;}
+    };
+    $$("[data-sort]",body).forEach(b=>b.onclick=()=>{m.close();sortSource(sources.find(s=>s.id===b.dataset.sort));});
+    $$("[data-open]",body).forEach(b=>b.onclick=()=>showFolder(sources.find(s=>s.id===b.dataset.open),[]));
+    $$("[data-disconnect]",body).forEach(b=>b.onclick=async()=>{
+      if(!await askFirst('Disconnect this folder? Saved copies stay in Rectify. Files that are only linked disappear from their items.'))return;
+      try{await callApi('DELETE','sources/'+b.dataset.disconnect);refreshFiles();showSources();}catch(err){showSources(err);}
+    });
+  }
+
+  // trail holds the folders opened below the source, outermost first.
+  async function showFolder(source,trail,notice=''){
+    loading('Reading the folder from Google Drive…');
+    const current=trail.at(-1);
+    let items;
+    try{({items}=await callApi('GET',`sources/${source.id}/items`+(current?'?folder='+current.id:'')));}
+    catch(e){return showSources(e);}
+    items.sort((a,b)=>b.folder-a.folder||a.name.localeCompare(b.name,undefined,{numeric:true}));
+    const files=items.filter(i=>!i.folder), suggested=section||Sorter.sortFile('',[source.name,...trail.map(t=>t.name)]).item||'b14';
+    body.innerHTML=notice+`
+      <nav aria-label="Folder path" style="font-size:13px;margin-bottom:10px"><button class="link" data-crumb="-1">Connected folders</button> › <button class="link" data-crumb="0">${esc(source.name)}</button>${trail.map((t,i)=>` › <button class="link" data-crumb="${i+1}">${esc(t.name)}</button>`).join('')}</nav>
+      ${items.length?`<div class="tbl-wrap" style="max-height:46vh;overflow:auto"><table class="tbl"><thead><tr><th style="width:34px">${files.length?'<input type="checkbox" id="drAll" aria-label="Select all files">':''}</th><th>Name</th><th style="width:80px">Type</th><th style="width:110px">Modified</th><th style="width:70px"></th></tr></thead><tbody>${items.map((i,n)=>`<tr>
+        <td>${i.folder?'':`<input type="checkbox" data-file="${n}" aria-label="Select ${esc(i.name)}">`}</td>
+        <td>${i.folder?`<button class="link" data-folder="${n}"><b>${esc(i.name)}</b></button>`:esc(i.name)} ${i.filed?chipFor('ok','In '+itemById[i.filed].code):''}</td>
+        <td class="muted">${esc(fileKind(i))}</td><td class="muted">${esc(i.modified)}</td><td>${i.folder?'':`<button class="btn sm" data-view-file="${n}">View</button>`}</td></tr>`).join('')}</tbody></table></div>`
+      :'<p class="muted" style="padding:20px;text-align:center">This folder is empty.</p>'}`;
+    foot.innerHTML=files.length?`<label for="drCat" class="muted" style="font-size:12px">File under</label><select id="drCat" style="max-width:240px">${itemOptions(suggested)}</select><span style="flex:1"></span><button class="btn" data-close>Close</button><button class="btn primary" id="drGo" disabled>Import</button>`:'<button class="btn" data-close>Close</button>';
+    $$("[data-crumb]",body).forEach(b=>b.onclick=()=>{const n=+b.dataset.crumb;n<0?showSources():showFolder(source,trail.slice(0,n));});
+    $$("[data-folder]",body).forEach(b=>b.onclick=()=>showFolder(source,[...trail,items[b.dataset.folder]]));
+    $$("[data-view-file]",body).forEach(b=>b.onclick=()=>{const f=items[b.dataset.viewFile];openViewer(f.name,()=>fetchFile(`sources/${source.id}/view?item=${f.id}`));});
+    if(!files.length)return;
+    const boxes=$$("[data-file]",body), go_=$("#drGo",foot), all=$("#drAll",body);
+    const refresh=()=>{const n=boxes.filter(b=>b.checked).length;go_.disabled=!n;go_.textContent=n?`Import ${n} file${n===1?'':'s'}`:'Import';all.checked=n===boxes.length;};
+    boxes.forEach(b=>b.onchange=refresh);
+    all.onchange=()=>{boxes.forEach(b=>b.checked=all.checked);refresh();};
+    go_.onclick=async()=>{
+      const chosen=boxes.filter(b=>b.checked).map(b=>items[b.dataset.file]), target=$("#drCat",foot).value;
+      const tally={added:0,revised:0,unchanged:0}, failed=[];
+      for(const [n,file] of chosen.entries()){
+        loading(`Importing ${n+1} of ${chosen.length}: ${file.name}`);
+        try{tally[(await callApi('POST',`sources/${source.id}/import`,{itemId:file.id,section:target})).status]++;}
+        catch(e){failed.push(`${file.name}: ${e.message}`);}
+      }
+      refreshFiles();
+      const parts=[tally.added&&`${tally.added} imported`,tally.revised&&`${tally.revised} new revision${tally.revised===1?'':'s'}`,tally.unchanged&&`${tally.unchanged} unchanged since last import`,failed.length&&`${failed.length} failed`].filter(Boolean);
+      showFolder(source,trail,`<div class="flag" role="status" style="margin-bottom:12px${failed.length?'':';background:var(--ok-bg);border-color:var(--ok);color:var(--ok)'}">${failed.length?'⚠':'✓'} <span><b>${parts.join(', ')}.</b>${failed.map(f=>'<br>'+esc(f)).join('')}</span></div>`);
+    };
+  }
+  showSources();
+}
+
 function openFormSG(){
   const configured=!!FORMSG_URL;
   defModal({title:'Submit internal documents via FormSG (WOG)',width:560,body:`
@@ -1417,10 +1439,111 @@ function openFormSG(){
   `,footer:`<button class="btn" data-close>Close</button>`});
 }
 
+/* ---------------- Viewer: shows a file inside Rectify, without a download ---------------- */
+// The build for Claude points this at a CDN.
+const PDF_LIB='./vendor/pdf.min.mjs', PDF_WORKER='./vendor/pdf.worker.min.mjs';
+async function openViewer(name,load){
+  const m=defModal({title:esc(name),width:980,body:'<div id="vwBody"><p class="muted" role="status" style="padding:30px;text-align:center">Opening…</p></div>',footer:'<span class="muted" style="font-size:12px;flex:1">View only. Nothing is saved to your device.</span><button class="btn" data-close>Close</button>'});
+  const body=$("#vwBody",m.el), ext=(name.match(/\.([a-z0-9]+)$/i)||[,''])[1].toLowerCase();
+  const say=text=>{body.innerHTML='<p class="muted" style="padding:30px;text-align:center"></p>';body.firstChild.textContent=text;};
+  try{
+    const blob=await load();
+    if(ext==='pdf')await viewPdf(body,await blob.arrayBuffer());
+    else if(['xlsx','xlsm','xls','csv'].includes(ext))viewSheet(body,await blob.arrayBuffer());
+    else if(['jpg','jpeg','png','gif','webp'].includes(ext)){
+      const url=URL.createObjectURL(blob), img=new Image();
+      img.alt=name;img.style.maxWidth='100%';img.onload=()=>URL.revokeObjectURL(url);img.onerror=()=>say('This image could not be shown.');img.src=url;
+      body.replaceChildren(img);
+    }else if(['txt','log','md'].includes(ext)){
+      const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font-size:12.5px;margin:0';pre.textContent=(await blob.text()).slice(0,200000);
+      body.replaceChildren(pre);
+    }else say('Rectify cannot show this type of file yet. PDF, Excel, CSV, image and text files open here.');
+  }catch(e){say(e.message||'This file could not be opened.');}
+}
+async function viewPdf(body,data){
+  const pdfjs=await import(PDF_LIB);
+  pdfjs.GlobalWorkerOptions.workerSrc=PDF_WORKER;
+  const pdf=await pdfjs.getDocument({data,isEvalSupported:false}).promise;
+  body.innerHTML=`<p class="muted" style="font-size:12px;margin:0 0 8px">${pdf.numPages} page${pdf.numPages===1?'':'s'}</p><div></div>`;
+  const pages=body.lastChild;let next=1;
+  const more=async()=>{
+    for(const last=Math.min(next+4,pdf.numPages);next<=last;next++){
+      const page=await pdf.getPage(next), base=page.getViewport({scale:1});
+      const viewport=page.getViewport({scale:Math.min(2,1500/base.width)}), canvas=document.createElement('canvas');
+      canvas.width=viewport.width;canvas.height=viewport.height;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Page '+next);
+      canvas.style.cssText='width:100%;border:1px solid var(--line);margin-bottom:10px;display:block';
+      pages.append(canvas);
+      await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+    }
+    if(next<=pdf.numPages){
+      const b=document.createElement('button');b.className='btn';b.textContent=`Show more (${pdf.numPages-next+1} pages left)`;
+      b.onclick=()=>{b.remove();more();};pages.append(b);
+    }
+  };
+  await more();
+}
+function viewSheet(body,data){
+  const wb=XLSX.read(data,{type:'array'}), LIMIT=300;
+  body.innerHTML=`<div class="dfield" style="max-width:320px"><label for="vwSheet">Sheet</label><select id="vwSheet">${wb.SheetNames.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('')}</select></div><div class="tbl-wrap" style="max-height:60vh;overflow:auto"></div>`;
+  const box=body.lastChild;
+  const draw=i=>{
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[i]],{header:1,raw:false,defval:''});
+    box.innerHTML=rows.length?`<table class="tbl">${rows.slice(0,LIMIT).map((r,n)=>`<tr>${r.map(c=>`<${n?'td':'th'} style="min-width:90px;max-width:340px;vertical-align:top;white-space:pre-wrap">${esc(c)}</${n?'td':'th'}>`).join('')}</tr>`).join('')}</table>${rows.length>LIMIT?`<p class="muted" style="padding:8px">First ${LIMIT} of ${rows.length} rows.</p>`:''}`:'<p class="muted">This sheet is empty.</p>';
+  };
+  $("#vwSheet",body).onchange=e=>draw(+e.target.value);
+  draw(0);
+}
+
+/* ---------------- External sources ---------------- */
+const CONNECTORS=[
+  {id:'drive',name:'Google Drive',live:true},
+  {id:'sharepoint',name:'SharePoint / OneDrive',needs:'IT registers Rectify in LTA’s Microsoft 365 and grants it the one project site (Sites.Selected permission). Each party then keeps files in its own folder on that site.'},
+  {id:'formsg',name:'FormSG',needs:'You create a FormSG form with the contract number, TCCC item and attachments. Submissions arrive in Rectify by webhook. Limit: 20 MB for each submission.'},
+  {id:'cft',name:'Cloud File Transfer',needs:'IT onboards Rectify to GovTech’s Cloud File Transfer, which screens each file and passes it between the contractor’s system and Rectify.'},
+  {id:'emerge',name:'Emerge',only:'b8'}
+];
+function openConnector(section){
+  const list=CONNECTORS.filter(c=>!c.only||c.only===section);
+  const m=defModal({title:'Connect a source',width:560,body:`<div style="display:grid;gap:8px">${list.map(c=>`<button class="btn" data-connector="${c.id}" style="justify-content:space-between;height:44px"><span>${esc(c.name)}</span>${c.live?chipFor('ok','Ready'):c.id==='emerge'?chipFor('warn','Sample data'):chipFor('muted','Needs set-up')}</button>`).join('')}</div><p id="cnNeeds" class="muted" role="status" style="font-size:13px;margin:12px 0 0"></p>`,footer:'<button class="btn" data-close>Close</button>'});
+  $$("[data-connector]",m.el).forEach(b=>b.onclick=()=>{
+    const c=list.find(x=>x.id===b.dataset.connector);
+    if(c.id==='drive'){m.close();openDriveImport(section);}
+    else if(c.id==='emerge'){m.close();openEmerge();}
+    else $("#cnNeeds",m.el).textContent=c.name+': '+c.needs;
+  });
+}
+
+/* ---------------- Emerge (site inspection app) → defect module ---------------- */
+const EMERGE_SAMPLE=[
+  {id:'EMG-1041',title:'Fire door closer not latching',severity:'Major',discipline:'E&M',building:'Depot Building',level:'Level 1',location:'Stair 2',raisedBy:'Site inspector A',raisedOn:_dAdd(-3),action:'Adjust or replace closer'},
+  {id:'EMG-1042',title:'Water ponding at plant room threshold',severity:'Minor',discipline:'Civil',building:'Workshop A',level:'Roof',location:'Roof Plant Room',raisedBy:'Site inspector B',raisedOn:_dAdd(-2),action:'Re-screed to fall'},
+  {id:'EMG-1043',title:'Missing handrail end cap',severity:'Safety Related',discipline:'Civil',building:'Admin Block',level:'Level 2',location:'L2 Corridor',raisedBy:'Site inspector A',raisedOn:_dAdd(-1),action:'Fit end cap'},
+  {id:'EMG-1044',title:'Cable tag does not match drawing',severity:'Minor',discipline:'E&M',building:'Substation',level:'',location:'Switch Room',raisedBy:'Site inspector C',raisedOn:_dAdd(-1),action:'Correct tag'}
+];
+/* Emerge findings go through the defect module's own register upload, so its duplicate check applies.
+   The field names are an assumption until the Emerge team shares its API. Only emergeRow should change. */
+const REGISTER_COLUMNS=['S/N','Status','Inspection Officer / Comment by (Dept & Name)','Dates of Inspection(s)','Location','Building No','Level / Rm Name / Rm No.','Defect Description','Proposed Rectification / Improvements','Defect Classification','Remark'];
+const emergeRow=e=>[e.id,'Open',e.raisedBy,e.raisedOn.split('-').reverse().join('/'),e.location,e.building,e.level,e.title,e.action,e.severity,'From Emerge'];
+function emergeRegister(discipline){
+  const rows=EMERGE_SAMPLE.filter(e=>(e.discipline==='Civil'?'civil':'em')===discipline).map(emergeRow);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([REGISTER_COLUMNS,...rows]),'Defects');
+  return new File([XLSX.write(wb,{bookType:'xlsx',type:'array'})],`Emerge sample ${discipline==='civil'?'Civil':'E&M'}.xlsx`);
+}
+function openEmerge(){
+  const allowed=can('loadDefects');
+  const m=defModal({title:'Defects from Emerge',width:560,body:`
+    <p style="font-size:13.5px;margin:0 0 12px">Rectify is not connected to the real Emerge yet. That needs an API from the Emerge team. These buttons send made-up Emerge findings through the defect module's own upload check.</p>
+    <div style="display:grid;gap:8px"><button class="btn" data-em="civil" style="height:44px" ${allowed?'':'disabled'}>Send sample Civil findings</button><button class="btn" data-em="em" style="height:44px" ${allowed?'':'disabled'}>Send sample E&amp;M findings</button></div>
+    ${allowed?'':'<p class="muted" style="font-size:13.5px;margin:12px 0 0">Only the Operator (STEL) and Admin can upload defects.</p>'}`,footer:'<button class="btn" data-close>Close</button>'});
+  $$("[data-em]",m.el).forEach(b=>b.onclick=()=>{m.close();sendRegister(emergeRegister(b.dataset.em),b.dataset.em);});
+}
+
 /* ---------------- Live document storage (Supabase Storage — S3-compatible) ---------------- */
 function fmtSize(n){n=+n||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';}
 async function loadStoredDocs(){
   const box=$("#docStoreList");if(!box)return;
+  if(api)return listFiles(box);
   if(!sb){box.innerHTML='<div class="cb"><span class="muted">Connect the database to use live document storage (works on the hosted site).</span></div>';return;}
   try{
     const {data,error}=await sb.from('documents_meta').select('*').order('created_at',{ascending:false}).limit(50);
@@ -1434,20 +1557,24 @@ async function downloadStoredDoc(path){
   try{const {data,error}=await sb.storage.from('documents').createSignedUrl(path,300);if(error)throw error;window.open(data.signedUrl,'_blank','noopener');}
   catch(e){alert('Could not get a download link: '+(e.message||e));}
 }
-function openDocUpload(){
-  if(!sb){alert('Live storage needs the database connection — it works on the hosted site, not the artifact preview.');return;}
-  const contractOpts=CONTRACTS.map(c=>`<option value="${c.contract}">${c.contract} — ${c.name}</option>`).join('');
-  const m=defModal({title:'Upload a document to live storage',width:520,body:`
+function openDocUpload(section){
+  if(!sb&&!api){alert('Live storage needs the database connection — it works on the hosted site, not the artifact preview.');return;}
+  const contractOpts=CONTRACTS.filter(c=>!api||api.user.contracts.includes(c.contract)).map(c=>`<option value="${c.contract}">${c.contract} — ${c.name}</option>`).join('');
+  const m=defModal({title:'Upload a document',width:520,body:`
     <div class="dfield"><label>Contract</label><select id="duContract">${contractOpts}</select></div>
-    <div class="dfield"><label>Category</label><input id="duCat" placeholder="e.g. B4 O&M Manual"></div>
+    <div class="dfield"><label>TCCC item</label><select id="duCat">${itemOptions(section)}</select></div>
     <div class="dfield"><label>File</label><input type="file" id="duFile"></div>
-    <p class="muted" style="font-size:12px;margin:0">Stored in a private, S3-compatible Supabase Storage bucket. In production the same code points at GovPaaS object storage — only the endpoint and keys change.</p>
+    <p class="muted" style="font-size:12px;margin:0">${api?'Stored on the Rectify server. Operators see it only after LTA releases it.':'Stored in the Supabase test bucket.'}</p>
   `,footer:`<button class="btn" data-close>Cancel</button><button class="btn primary" id="duGo">Upload</button>`});
   $("#duGo",m.el).onclick=async()=>{
     const f=$("#duFile",m.el).files[0];if(!f){alert('Choose a file to upload.');return;}
     const contract=$("#duContract",m.el).value, category=$("#duCat",m.el).value.trim();
     const go=$("#duGo",m.el);go.disabled=true;go.textContent='Uploading…';
     try{
+      if(api){
+        await callApi('POST','documents?'+new URLSearchParams({contract,section:category,title:f.name}),f);
+        m.close();toast('File added.');refreshFiles();return;
+      }
       const path=`${contract}/${Date.now()}-${f.name}`;
       const up=await sb.storage.from('documents').upload(path,f,{upsert:false});
       if(up.error)throw up.error;
@@ -1458,8 +1585,19 @@ function openDocUpload(){
   };
 }
 
-applyRoleVisibility();
-renderOverview();
+async function start(){
+  try{await signIn(role());sb=null;}
+  catch(e){api=null;} // Static hosting: no server, so Drive import is unavailable.
+  renderMenu();
+  workOutProgress();
+  $("#navActions").textContent=(ACTIONS[role()]||[]).length||"";
+  $("#topConnect").onclick=()=>openConnector(itemById[currentView]?currentView:'');
+  applyRoleVisibility();
+  loadDefectModule();
+  renderCurrent();
+  refreshFiles();
+}
+start();
 </script>
 </body>
 </html>

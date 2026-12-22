@@ -1,13 +1,16 @@
 {
   "name": "rectify",
   "version": "2.0.0-demo",
-  "description": "Rectify 2.0 — Integrated Handover Management (interactive prototype, synthetic data).",
+  "description": "Rectify 2.0 \u2014 Integrated Handover Management (interactive prototype, synthetic data).",
   "private": true,
   "license": "UNLICENSED",
   "main": "server.js",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server.js",
-    "build": "node -e \"console.log('No build step — static prototype served from public/.')\""
+    "test": "node --test test/*.test.js",
+    "check:drive": "node scripts/check-drive.js"
   }
 }

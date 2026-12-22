@@ -48,6 +48,10 @@ integrations — **external Google Drive** and **internal FormSG (WOG)** — fit
 
 ## Document ingest path 1 — External Google Drive
 
+> **Update, 22 Dec 2026.** `lib/drive.js` now implements this path for folders that are
+> *shared with us*, which needs no Google sign-in by the user (see README). The Picker
+> flow below remains an option for files a user can open only with their own account.
+
 For files that live in an external party's Google Drive (e.g. a contractor's).
 
 1. Frontend shows **Import from Google Drive** → Google **Picker** opens (needs a
