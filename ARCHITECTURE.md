@@ -4,8 +4,8 @@ This document describes how the production Rectify 2.0 is intended to run on
 GovTech PaaS (GCC) with S3-style object storage, and how the two document-ingest
 integrations — **external Google Drive** and **internal FormSG (WOG)** — fit in.
 
-> The interactive prototype in `index.html` runs client-side with Supabase as a
-> test database. The pieces below are the **production** design; the `backend/`
+> The interactive prototype runs on `server.js`, or in the browser alone through
+> `browser-host.js`. The pieces below are the **production** design; the `backend/`
 > folder is a scaffold for your IT team to complete and deploy. Each integration
 > needs credentials only you/IT can issue, and touches systems (Google, FormSG,
 > GCC) that can't be reached or tested from the prototype environment.
@@ -35,13 +35,12 @@ integrations — **external Google Drive** and **internal FormSG (WOG)** — fit
 ```
 
 - **Frontend**: the single-page app (`index.html`). In production it calls the
-  Rectify API instead of talking to Supabase directly.
+  Rectify API instead of the demo server.
 - **Rectify API** (`backend/`): the Node service that holds the business logic,
   enforces contract-scoped access on every request (so "admin-only" and
   "contract X can't see contract Y" are true at the data layer, not just hidden
   in the UI), and brokers all storage.
-- **Database**: Postgres on GCC (the prototype uses Supabase Postgres; the SQL
-  schema is the same).
+- **Database**: Postgres on GCC (the prototype keeps its records in a JSON file).
 - **Object storage**: any S3-compatible bucket. The code uses the AWS S3 SDK
   against a configurable endpoint, so it works with AWS S3, GCC's S3-style store,
   or Supabase Storage (also S3-compatible) just by changing env vars.

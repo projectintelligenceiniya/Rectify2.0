@@ -24,6 +24,35 @@
       { side: 'LTA', position: 'Issued to Operator by' }
     ]
   };
+  // The path every item takes, and who holds it at each step.
+  const STEPS = [
+    { id: 'setup', name: 'Set up', by: 'lta', what: 'LTA ticks the item and fills in its sheet' },
+    { id: 'submit', name: 'Submit', by: 'contractor', what: 'Contractor uploads or connects the files' },
+    { id: 'check', name: 'Check', by: 'lta', what: 'LTA checks the files against the sheet' },
+    { id: 'review', name: 'Review', by: 'operator', what: 'Operator reviews the released files' },
+    { id: 'done', name: 'Accepted', by: null, what: 'Ready for the signatures' }
+  ];
+  const MOVES = {
+    send: { from: 'setup', to: 'submit', by: 'lta', label: 'Send to Contractor', past: 'Sent to the Contractor' },
+    skip: { from: 'setup', to: 'review', by: 'lta', label: 'Send to Operator', past: 'Sent to the Operator' },
+    submit: { from: 'submit', to: 'check', by: 'contractor', label: 'Submit to LTA', past: 'Submitted to LTA' },
+    release: { from: 'check', to: 'review', by: 'lta', label: 'Release to Operator', past: 'Released to the Operator' },
+    returnToContractor: { from: 'check', to: 'submit', by: 'lta', label: 'Return to Contractor', past: 'Returned to the Contractor', note: true },
+    accept: { from: 'review', to: 'done', by: 'operator', label: 'Accept', past: 'Accepted' },
+    returnToLta: { from: 'review', to: 'check', by: 'operator', label: 'Return to LTA', past: 'Returned to LTA', note: true },
+    reopen: { from: 'done', to: 'check', by: 'lta', label: 'Reopen', past: 'Reopened', note: true }
+  };
+  const stepOf = item => item.step || 'setup';
+  const isNil = text => /^nil\.?$/i.test(text.trim());
+  // Nothing to submit: every row says NIL, or the item is only a date (B9).
+  const needsNoFiles = (id, item) => (id === 'b9' ? !!item.ends : item.rows.some(r => r.text) && item.rows.every(r => !r.text || isNil(r.text)));
+  const isFilledIn = (id, item) => item.attached === 'yes' && (id === 'b9' ? !!item.ends : item.rows.some(r => r.text.trim()));
+  // The moves this role can make on an item now.
+  function movesFor(id, item, role) {
+    if (item.attached === 'no') return [];
+    return Object.entries(MOVES).filter(([name, m]) => m.from === stepOf(item) && (m.by === role || role === 'admin')
+      && (m.from !== 'setup' || (name === 'skip') === needsNoFiles(id, item))).map(([name, m]) => ({ name, ...m }));
+  }
   const MAX_ROWS = 100;
   const line = (value, max = 200) => String(value ?? '').replace(/[\x00-\x1f]+/g, ' ').trim().slice(0, max);
   const date = value => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '');
@@ -59,9 +88,29 @@
     }
     if (next.contract && list.some(c => c !== existing && c.contract === next.contract)) refuse(409, `${next.contract} already has a certificate. Open it from the list instead.`);
     if (next.contract && next.contract !== existing?.contract && !mayUse(next.contract)) refuse(403, 'Your account is not scoped to this contract.');
+    // The workflow is changed only by moveItem.
+    for (const id of Object.keys(next.items)) {
+      const { step, log } = existing?.items[id] || {};
+      if (step) Object.assign(next.items[id], { step, log });
+    }
     const saved = { ...next, id: existing ? existing.id : newId(), updatedBy: user, updatedAt: new Date().toISOString() };
     if (existing) list[list.indexOf(existing)] = saved; else list.push(saved);
     return saved;
+  }
+  // Moves one item to its next step, or back with a reason.
+  function moveItem(certificate, id, name, { role, user, note }) {
+    const item = certificate.items[id] || refuse(404, 'Unknown item.');
+    const move = Object.hasOwn(MOVES, name) ? MOVES[name] : refuse(400, 'Unknown step.');
+    if (move.by !== role && role !== 'admin') refuse(403, 'Your role is not allowed to do this.');
+    if (move.from !== stepOf(item) || item.attached === 'no') refuse(409, 'This item has already moved on. Reload the page to see where it is.');
+    if (!certificate.contract) refuse(409, 'Fill in the contract number first.');
+    if (move.from === 'setup' && !isFilledIn(id, item)) refuse(409, 'Tick Attached and fill in the sheet first.');
+    if (!movesFor(id, item, role).some(m => m.name === name)) refuse(409, 'This item has files to submit, so it goes to the Contractor first.');
+    const reason = line(note, 1000);
+    if (move.note && !reason) refuse(400, 'Say what needs to change.');
+    item.step = move.to;
+    item.log = [...(item.log || []), { move: name, by: user, role, at: new Date().toISOString(), note: reason }].slice(-100);
+    return item;
   }
   function deleteCertificate(list, id, inUse) {
     const at = list.findIndex(c => c.id === id);
@@ -70,6 +119,6 @@
     list.splice(at, 1);
   }
 
-  const api = { FORM, clean, saveCertificate, deleteCertificate };
+  const api = { FORM, STEPS, MOVES, clean, stepOf, isNil, needsNoFiles, isFilledIn, movesFor, saveCertificate, moveItem, deleteCertificate };
   if (typeof module === 'object') module.exports = api; else root.Certificate = api;
 })(this);

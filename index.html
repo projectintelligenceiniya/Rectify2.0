@@ -3,18 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' width='38' height='38'%3E%3Crect x='2' y='2' width='44' height='44' rx='12' fill='%230071e3'/%3E%3Cpath d='M16 36V12h9a7 7 0 0 1 0 14h-9M22 26l5.5 6L36 19' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <title>Rectify — Integrated Handover Management (Rectify 2.0 prototype)</title>
-<meta name="claude:search" content="Rectify 2.0: a TCCC construction handover app laid out like the paper certificate. Click a row of the form to open that attachment, its files and its status.">
+<meta name="claude:search" content="Rectify 2.0: a construction handover app for LTA, contractors and the Operator. Defect Management and the TCCC certificate, with its 14 items, their workflow, files and external sources.">
 <style>
   :root{
-    --bg:#f5f7f8; --surface:#ffffff; --surface-2:#fafbfc;
-    --ink:#14212b; --ink-2:#47555f; --ink-3:#7b8893; --line:#e4e8ea; --line-2:#eef1f2;
-    --brand:#0e5c6b; --brand-2:#0a414c; --brand-ink:#e8f3f4; --brand-accent:#2bb3a3;
-    --sidebar:#0b353d; --sidebar-2:#0e424c; --sidebar-ink:#cfe0e2; --sidebar-muted:#8db0b4;
+    --bg:#f5f5f7; --surface:#ffffff; --surface-2:#fbfbfd;
+    --ink:#1d1d1f; --ink-2:#5f5f64; --ink-3:#6e6e73; --line:#e2e2e7; --line-2:#efeff2;
+    --brand:#0071e3; --brand-2:#005bb8; --brand-ink:#e8f2fd; --brand-accent:#0071e3;
+    --sidebar:#1d1d1f; --sidebar-2:#0071e3; --sidebar-ink:#d2d2d7; --sidebar-muted:#8e8e93;
     --ok:#1f7a4d; --ok-bg:#e7f4ec; --warn:#9a6300; --warn-bg:#fbf0db;
-    --bad:#b42318; --bad-bg:#fdeceb; --info:#135d78; --info-bg:#e5f0f4;
-    --muted:#5c6a74; --muted-bg:#eef1f2; --draft:#6b5bd1; --draft-bg:#ecebfa;
-    --radius:9px; --shadow:0 1px 2px rgba(16,32,40,.05);
+    --bad:#b42318; --bad-bg:#fdeceb; --info:#0058b0; --info-bg:#e6f1fd;
+    --muted:#5f5f64; --muted-bg:#efeff2; --draft:#6b5bd1; --draft-bg:#ecebfa;
+    --hover:#eef5fd; --soft:#e3effc; --fill:#e9e9ee; --fill-2:#f5f5f7;
+    --setup:#8e8e93; --submit:#e08600; --check:#0071e3; --review:#5e5ce6; --done:#28a745;
+    --radius:9px; --shadow:0 1px 2px rgba(0,0,0,.05);
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
@@ -22,29 +25,23 @@
   html,body{margin:0;height:100%}
   body{font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
   a{color:var(--brand);text-decoration:none}
-  button{font-family:inherit}
-
+  /* The app has one light look. Without this, a browser in dark mode draws white text on the white buttons. */
+  :root{color-scheme:light !important}
+  button,input,select,textarea{font-family:inherit;color:var(--ink)}
   .app{display:grid;grid-template-columns:234px 1fr;height:100vh;overflow:hidden}
   .sidebar{background:var(--sidebar);color:var(--sidebar-ink);display:flex;flex-direction:column;overflow-y:auto}
   .main{display:flex;flex-direction:column;overflow:hidden;min-width:0}
-
   /* Brand — original Rectify wordmark */
   .brand{padding:17px 18px 15px;display:flex;align-items:center;gap:11px;border-bottom:1px solid rgba(255,255,255,.07)}
-  .logo-mark{width:32px;height:32px;border-radius:8px;background:var(--brand-accent);display:flex;align-items:center;justify-content:center;flex:0 0 32px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-  .logo-mark svg{width:18px;height:18px}
   .brand .wm{font-size:19px;font-weight:700;letter-spacing:-.2px;color:#fff;line-height:1.05}
   .brand .sub{display:block;font-size:10.5px;color:var(--sidebar-muted);letter-spacing:.2px;margin-top:1px;font-weight:500}
   nav{padding:8px 10px;flex:1}
-  .nav-group{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--sidebar-muted);margin:14px 10px 5px;font-weight:600}
   .nav-item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:7px;color:var(--sidebar-ink);cursor:pointer;font-size:13.5px;font-weight:500;margin-bottom:1px;border:none;background:none;width:100%;text-align:left}
   .nav-item:hover{background:var(--sidebar-2)}
-  .nav-item.active{background:#0f4b56;color:#fff}
+  .nav-item.active{background:#005bb8;color:#fff}
   .nav-item .ico{width:16px;height:16px;flex:0 0 16px;opacity:.85}
   .nav-item .badge{margin-left:auto;background:#c2410c;color:#fff;font-size:10.5px;font-weight:700;border-radius:9px;padding:1px 6px;min-width:18px;text-align:center}
   .nav-item .badge:empty{display:none}
-  .sidebar-foot{padding:12px 16px;border-top:1px solid rgba(255,255,255,.07);font-size:11.5px;color:var(--sidebar-muted)}
-  .sidebar-foot b{color:#cfe0e2}
-
   .topbar{height:56px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 20px;flex:0 0 56px}
   .search{flex:1;max-width:460px;position:relative}
   .search input{width:100%;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 12px 0 34px;font-size:13.5px;background:var(--surface-2);color:var(--ink)}
@@ -55,14 +52,12 @@
   .seg button:last-child{border-right:none}
   .seg button.on{background:var(--brand);color:#fff}
   .topbar .spacer{flex:1}
-  .pill-demo{font-size:11px;font-weight:700;letter-spacing:.3px;color:var(--warn);background:var(--warn-bg);border:1px solid #f0dcb4;padding:3px 9px;border-radius:20px}
   .user{display:flex;align-items:center;gap:9px}
   .avatar{width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
   .user .u-name{font-size:12.5px;font-weight:600;line-height:1.1}
   .user .u-role{font-size:11px;color:var(--ink-3)}
   .iconbtn{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative}
   .iconbtn .dot-red{position:absolute;top:6px;right:7px;width:7px;height:7px;background:#c2410c;border-radius:50%;border:1.5px solid #fff}
-
   .content{flex:1;overflow-y:auto;padding:22px 26px 60px}
   .view{display:none;animation:fade .18s ease}
   .view.active{display:block}
@@ -71,27 +66,18 @@
   .page-head h1{font-size:21px;margin:0 0 3px;letter-spacing:-.3px}
   .page-head .crumb{font-size:12px;color:var(--ink-3);margin-bottom:5px}
   .page-head p{margin:0;color:var(--ink-2);font-size:13px}
-
   .btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
-  .btn:hover{border-color:#cfd6d9}
+  .btn:hover{border-color:#b9b9c0}
   .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
   .btn.primary:hover{background:var(--brand-2)}
-  .btn.primary:disabled{background:#9db6bb;border-color:#9db6bb;cursor:not-allowed}
+  .btn.primary:disabled{background:#a9cdf3;border-color:#a9cdf3;cursor:not-allowed}
   .btn.sm{height:30px;padding:0 10px;font-size:12px}
-
   .grid{display:grid;gap:16px}
   .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
   .card .ch{padding:13px 16px;border-bottom:1px solid var(--line-2);display:flex;align-items:center;justify-content:space-between}
   .card .ch h3{margin:0;font-size:14px;font-weight:650}
   .card .cb{padding:16px}
   .card .ch .link{font-size:12px;font-weight:600}
-
-  .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-  .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px}
-  .tile .k{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-3);font-weight:600}
-  .tile .v{font-size:26px;font-weight:700;letter-spacing:-.5px;margin-top:4px}
-  .tile.accent-bad .v{color:var(--bad)} .tile.accent-warn .v{color:var(--warn)} .tile.accent-ok .v{color:var(--ok)}
-
   .chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap}
   .chip .cd{width:6px;height:6px;border-radius:50%}
   .c-ok{background:var(--ok-bg);color:var(--ok)} .c-ok .cd{background:var(--ok)}
@@ -100,61 +86,25 @@
   .c-info{background:var(--info-bg);color:var(--info)} .c-info .cd{background:var(--info)}
   .c-muted{background:var(--muted-bg);color:var(--muted)} .c-muted .cd{background:var(--muted)}
   .c-draft{background:var(--draft-bg);color:var(--draft)} .c-draft .cd{background:var(--draft)}
-
-  .hero{display:grid;grid-template-columns:260px 1fr;gap:0;overflow:hidden}
-  .hero .ring-side{background:linear-gradient(160deg,#0e4c57,#0b353d);color:#fff;padding:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-  .ring{position:relative;width:148px;height:148px}
-  .ring svg{transform:rotate(-90deg)}
-  .ring .rtext{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .ring .rtext b{font-size:34px;font-weight:700;letter-spacing:-1px}
-  .ring .rtext span{font-size:11px;color:#9ec4c8;text-transform:uppercase;letter-spacing:.5px}
-  .ring-side .rcap{margin-top:14px;font-size:12.5px;color:#bfd9dc}
-  .hero .gates{padding:18px 20px}
-  .gates h3{margin:0 0 3px;font-size:14px}
-  .gates .sub{font-size:12px;color:var(--ink-2);margin-bottom:14px}
-  .gate{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--line-2)}
-  .gate:last-child{border-bottom:none}
-  .gate .gi{width:22px;height:22px;border-radius:50%;flex:0 0 22px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
-  .gate .gt{font-weight:600;font-size:13px}
-  .gate .gm{font-size:12px;color:var(--ink-3)}
-  .gate .right{margin-left:auto}
-
-  .alert-blocked{background:var(--bad-bg);border:1px solid #f3c9c4;color:#8a2017;border-radius:8px;padding:11px 14px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:9px;margin-bottom:16px}
-  .alert-blocked .x{width:20px;height:20px;background:var(--bad);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 20px}
-
-  .qlist{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}
   .q{display:flex;gap:9px;align-items:flex-start;font-size:13px}
-  .q .qn{color:var(--brand);font-weight:700}
-
   .tbl-wrap{overflow-x:auto}
   table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
   table.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-3);font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--surface-2);position:sticky;top:0}
   table.tbl td{padding:10px 12px;border-bottom:1px solid var(--line-2);vertical-align:middle}
   table.tbl tr:last-child td{border-bottom:none}
   table.tbl.rows tr{cursor:pointer}
-  table.tbl.rows tbody tr:hover{background:#f3f8f9}
+  table.tbl.rows tbody tr:hover{background:#f0f6fe}
   .ref{font-family:var(--mono);font-size:11.5px;color:var(--ink-2);background:var(--line-2);padding:1px 6px;border-radius:5px}
   .docname{font-weight:600;color:var(--ink)}
   .sysname{color:var(--ink-2)}
   .owner-overdue{color:var(--bad);font-weight:600}
-
-  .pbar{height:7px;background:var(--line);border-radius:5px;overflow:hidden;min-width:90px}
-  .pbar i{display:block;height:100%;border-radius:5px;background:var(--brand)}
-  .pbar.b-bad i{background:var(--bad)} .pbar.b-warn i{background:var(--warn)} .pbar.b-ok i{background:var(--ok)}
-  .catrow{display:grid;grid-template-columns:150px 1fr 48px;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--line-2)}
-  .catrow:last-child{border-bottom:none}
-  .catrow .cn{font-size:12.5px;font-weight:600}
-  .catrow .cn small{font-weight:500;color:var(--ink-3);display:block;font-size:11px}
-  .catrow .pv{text-align:right;font-size:12.5px;font-weight:700}
-
   .filterbar{display:flex;gap:9px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
   .filterbar input,.filterbar select{height:34px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font-size:13px;background:#fff;color:var(--ink)}
   .filterbar input.fsearch{min-width:240px;padding-left:30px}
   .fsearch-wrap{position:relative}
   .fsearch-wrap svg{position:absolute;left:9px;top:9px;color:var(--ink-3)}
   .fcount{margin-left:auto;font-size:12px;color:var(--ink-3)}
-
-  .overlay{position:fixed;inset:0;background:rgba(10,20,25,.44);display:none;z-index:50;align-items:stretch;justify-content:flex-end}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.44);display:none;z-index:50;align-items:stretch;justify-content:flex-end}
   .overlay.open{display:flex}
   .review{width:min(1080px,94vw);background:var(--bg);display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
   .review-head{height:54px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px;flex:0 0 54px}
@@ -162,18 +112,17 @@
   .review-head .rt small{font-weight:500;color:var(--ink-3);font-size:12px}
   .review-head .closeb{margin-left:auto;width:32px;height:32px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:16px;color:var(--ink-2)}
   .review-body{flex:1;display:grid;grid-template-columns:1fr 410px;overflow:hidden}
-  .preview{background:#5b6a72;overflow-y:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:14px}
-  .pvtoolbar{width:100%;max-width:560px;display:flex;align-items:center;gap:8px;color:#dfe6e8;font-size:12px}
+  .preview{background:#6e6e73;overflow-y:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:14px}
+  .pvtoolbar{width:100%;max-width:560px;display:flex;align-items:center;gap:8px;color:#e5e5ea;font-size:12px}
   .pvtoolbar .pg{margin-left:auto;background:rgba(255,255,255,.14);padding:3px 9px;border-radius:6px}
   .page{width:100%;max-width:560px;background:#fff;border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.25);padding:34px 40px;min-height:560px;position:relative}
   .page h4{margin:0 0 3px;font-size:15px}
   .page .ph-meta{font-size:11px;color:#888;border-bottom:1px solid #eee;padding-bottom:10px;margin-bottom:14px}
   .page p{font-size:12px;color:#3f4a52;margin:0 0 9px;line-height:1.6}
-  .page .skeleton{height:9px;background:#eef1f2;border-radius:3px;margin:7px 0}
+  .page .skeleton{height:9px;background:#efeff2;border-radius:3px;margin:7px 0}
   .page .pin{position:absolute;width:22px;height:22px;background:var(--warn);color:#fff;border-radius:50% 50% 50% 2px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.3)}
   .page .tbl-mini{width:100%;border-collapse:collapse;margin-top:6px}
   .page .tbl-mini td{border:1px solid #e6e6e6;padding:4px 7px;font-size:11px;color:#444}
-
   .rpanel{background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
   .rtabs{display:flex;border-bottom:1px solid var(--line);flex:0 0 auto}
   .rtabs button{flex:1;border:none;background:none;padding:11px 4px;font-size:12px;font-weight:600;color:var(--ink-3);cursor:pointer;border-bottom:2px solid transparent}
@@ -199,163 +148,49 @@
   .ver .vn{font-family:var(--mono);font-weight:700;color:var(--ink)}
   .act-item{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:12px}
   .act-item .ad{color:var(--ink-3);white-space:nowrap}
-
   .action-item{display:flex;align-items:center;gap:13px;padding:13px 16px;border-bottom:1px solid var(--line-2);cursor:pointer}
-  .action-item:hover{background:#f3f8f9}
+  .action-item:hover{background:#f0f6fe}
   .action-item:last-child{border-bottom:none}
   .action-item .amark{width:4px;height:36px;border-radius:3px;background:var(--line);flex:0 0 4px}
   .action-item.pri-high .amark{background:var(--bad)} .action-item.pri-med .amark{background:var(--warn)} .action-item.pri-low .amark{background:var(--brand)}
   .action-item .atext{flex:1;min-width:0}
   .action-item .at{font-weight:600;font-size:13.5px}
   .action-item .asub{font-size:12px;color:var(--ink-3);margin-top:1px}
-  .action-item .adue{font-size:12px;font-weight:600;white-space:nowrap}
-
   .linkpills{display:flex;flex-wrap:wrap;gap:5px}
   .lp{font-size:11px;background:var(--line-2);color:var(--ink-2);padding:2px 8px;border-radius:5px;font-weight:600}
-
-  .sig{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line-2)}
-  .sig:last-child{border-bottom:none}
-  .sig .org{width:86px;font-size:11px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.3px}
-  .sig .pos{flex:1;font-size:13px;font-weight:600}
-  .sig .sline{width:170px;border-bottom:1.5px dashed var(--line);height:20px}
-
   .empty{text-align:center;padding:48px 20px;color:var(--ink-3)}
   .empty .ei{width:46px;height:46px;border-radius:12px;background:var(--line-2);display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;color:var(--ink-3)}
   .empty h3{margin:0 0 5px;color:var(--ink-2);font-size:15px}
   .empty p{margin:0 auto;max-width:360px;font-size:13px}
-
   .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
   .muted{color:var(--ink-3)}
   .flag{font-size:11.5px;background:#fff4e5;border:1px solid #f0dcb4;color:#7a561a;padding:7px 11px;border-radius:7px;display:flex;gap:8px;align-items:flex-start;margin-top:10px}
   .banner{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:8px;font-size:12.5px;margin-bottom:18px}
-
   /* Access form */
   .form-grid{display:grid;grid-template-columns:repeat(5,1fr) auto;gap:10px;align-items:end}
   .fld{display:flex;flex-direction:column;gap:4px}
   .fld label{font-size:11px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.3px}
   .fld input,.fld select{height:36px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font-size:13px;background:#fff;color:var(--ink)}
-  @media(max-width:1080px){.tiles{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}.two,.three{grid-template-columns:1fr}.qlist{grid-template-columns:1fr}.review-body{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}}
-
-  /* ---- Defects (ported interface) ---- */
-  .dtoolbar{display:flex;gap:9px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-  .dsearch{flex:1;min-width:230px;max-width:420px;display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:0 10px;height:36px}
-  .dsearch svg{color:var(--ink-3);flex:0 0 15px}
-  .dsearch input{border:none;background:none;outline:none;flex:1;font-size:13.5px;padding:0 8px;color:var(--ink)}
-  .dsearch kbd{font-family:var(--mono);font-size:11px;color:var(--ink-3);border:1px solid var(--line);border-radius:4px;padding:0 5px;background:#fff}
-  .btn.on-toggle{background:var(--brand);color:#fff;border-color:var(--brand)}
-  .badge2{display:inline-block;background:var(--line);color:var(--ink-2);border-radius:9px;padding:0 6px;font-size:11px;font-weight:700;margin-left:2px;font-style:normal}
-  .btn.on-toggle .badge2{background:rgba(255,255,255,.25);color:#fff}
-  .dfbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;padding:11px 12px;background:var(--surface);border:1px solid var(--line);border-radius:9px}
-  .fb-filters{display:flex;gap:9px;flex-wrap:wrap;align-items:flex-end}
-  .fb-sorts{display:flex;gap:6px;align-items:flex-end}
-  .fb-item{display:flex;flex-direction:column;gap:3px;font-size:10px;color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
-  .fb-item>span{padding-left:2px}
-  .fb-item select{height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:12.5px;color:var(--ink);padding:0 8px;text-transform:none;font-weight:500;letter-spacing:0;min-width:120px}
-  .fb-item.on select{border-color:var(--brand);color:var(--brand);font-weight:600}
-  .fb-item.fb-check{flex-direction:row;align-items:center;gap:6px;text-transform:none;font-size:12.5px;color:var(--ink-2);font-weight:500;letter-spacing:0;height:32px}
-  .fb-more,.fb-reset{background:none;border:none;color:var(--brand);font-weight:600;font-size:12.5px;cursor:pointer;height:32px}
-  .fb-reset{color:var(--bad)}
-  .fb-dir{width:32px;height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer;font-size:15px;color:var(--ink-2)}
-  .dstage{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-  .seg-tabs{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2);flex-wrap:wrap}
-  .seg-tabs button{border:none;border-right:1px solid var(--line);background:none;padding:7px 11px;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer;display:flex;gap:6px;align-items:center}
-  .seg-tabs button:last-child{border-right:none}
-  .seg-tabs button.on{background:var(--brand);color:#fff}
-  .seg-tabs button em{font-style:normal;background:rgba(0,0,0,.08);border-radius:8px;padding:0 6px;font-size:11px}
-  .seg-tabs button.on em{background:rgba(255,255,255,.25)}
-  .dchips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
-  .dchip{display:inline-flex;align-items:center;gap:5px;background:var(--muted-bg);border:1px solid var(--line);color:var(--ink-2);border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
-  .dchip.clear{background:none;color:var(--bad)}
-  .grid-table{width:100%;border-collapse:collapse;font-size:12.5px}
-  .grid-table th{text-align:left;color:var(--ink-3);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface-2);white-space:nowrap;position:sticky;top:0}
-  .grid-table th.num{text-align:right}
-  .grid-table th button{background:none;border:none;font:inherit;color:inherit;cursor:pointer;display:inline-flex;gap:3px;align-items:center;text-transform:uppercase;font-size:10.5px;font-weight:600;letter-spacing:.4px}
-  .grid-table th.sorted{color:var(--brand)}
-  .grid-table td{padding:8px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}
-  .grid-table td.num{text-align:right;font-variant-numeric:tabular-nums}
-  .grid-table tbody tr{cursor:pointer}
-  .grid-table tbody tr:hover{background:#f3f8f9}
-  .grid-table tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--brand)}
-  .c-sel-col{width:34px;text-align:center}
-  .sn{font-family:var(--mono);font-size:11.5px}
-  .od{display:inline-block;background:var(--warn-bg);color:var(--warn);border-radius:5px;padding:0 6px;font-size:10.5px;font-weight:700;margin-left:6px}
-  .od.rw{background:var(--bad-bg);color:var(--bad)}
-  .stagepill{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;color:#fff;white-space:nowrap}
-  .clstag{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
-  .distag{font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;color:#fff;white-space:nowrap}
-  .table-foot{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-top:1px solid var(--line-2);font-size:12px;color:var(--ink-3)}
-  .pager{display:flex;gap:10px;align-items:center}
-  .pager select{height:28px;border:1px solid var(--line);border-radius:6px}
-  .pager button{width:28px;height:28px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
-  .pager button:disabled{opacity:.4;cursor:default}
-  .sel-bar{display:flex;gap:10px;align-items:center;margin-top:12px;padding:10px 14px;background:#0b353d;color:#fff;border-radius:9px;font-size:13px}
+  @media(max-width:1080px){.two,.three{grid-template-columns:1fr}.review-body{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}}
   .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
-  .lane{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;display:flex;flex-direction:column;min-height:120px}
-  .lane>header{display:flex;align-items:center;gap:7px;padding:9px 11px;border-bottom:1px solid var(--line);font-size:12.5px}
-  .lane>header i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:0 0 9px}
-  .lane>header b{font-weight:650}.lane>header em{margin-left:auto;font-style:normal;color:var(--ink-3)}
-  .lane-body{padding:8px;display:flex;flex-direction:column;gap:8px}
-  .bcard{text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px;cursor:pointer;display:flex;flex-direction:column;gap:5px}
-  .bcard:hover{border-color:var(--brand)}
-  .bc-top{display:flex;justify-content:space-between;align-items:center}
-  .bc-desc{font-size:12px;color:var(--ink)}
-  .bc-meta{font-size:11px;color:var(--ink-3)}
-  .bc-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3)}
-  .dmodal-ov{position:fixed;inset:0;background:rgba(10,20,25,.44);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .dmodal-ov{position:fixed;inset:0;background:rgba(0,0,0,.44);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
   .dmodal{background:#fff;border-radius:12px;width:100%;display:flex;flex-direction:column;max-height:86vh;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.25)}
   .dm-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
   .dm-head h3{margin:0;font-size:15px}
   .dm-x{border:none;background:none;font-size:16px;cursor:pointer;color:var(--ink-2)}
   .dm-body{padding:16px;overflow-y:auto}
   .dm-foot{display:flex;justify-content:flex-end;gap:9px;padding:12px 16px;border-top:1px solid var(--line)}
-  .facet{border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
-  .facet summary{padding:9px 12px;font-weight:600;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}
-  .facet .facet-list{padding:4px 12px 10px;display:flex;flex-direction:column;gap:5px;max-height:190px;overflow:auto}
   .check{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)}
   .check em{margin-left:auto;font-style:normal;color:var(--ink-3);font-size:11.5px}
   .dfield{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
   .dfield label{font-size:11px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.3px}
   .dfield input,.dfield select{height:34px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font-size:13px}
-  .d-track{list-style:none;display:flex;padding:0;margin:14px 0}
-  .d-track li{flex:1;text-align:center;font-size:11px;color:var(--ink-3);position:relative}
-  .d-track li i{display:block;width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:#fff;margin:0 auto 5px}
-  .d-track li.done i{background:var(--brand);border-color:var(--brand)}
-  .d-track li.done{color:var(--ink)}
-  .d-track li::before{content:'';position:absolute;top:8px;left:-50%;width:100%;height:2px;background:var(--line);z-index:0}
-  .d-track li:first-child::before{display:none}
-  .kvs{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin:14px 0}
-  .kvs.one{grid-template-columns:1fr}
-  .kv{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line-2);font-size:12.5px}
-  .kv dt{color:var(--ink-3);min-width:120px;margin:0}
-  .kv dd{margin:0;color:var(--ink);font-weight:500}
-  .act-card{border:1px solid var(--line);border-left:4px solid var(--c,var(--brand));border-radius:9px;padding:13px 14px;margin:12px 0}
-  .act-card .hint{font-weight:650;font-size:13px}
-  .act-card .wait{font-size:12px;color:var(--ink-3);margin-top:2px}
-  .act-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
-  .hist-row{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:12.5px}
-  .hist-row i{width:10px;height:10px;border-radius:50%;border:2px solid var(--line);margin-top:3px;flex:0 0 10px}
-  .hist-row b{font-weight:600}.hist-row span{color:var(--ink-3);font-size:11.5px;display:block}
-  .gallery{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
-  .gallery .ph{width:64px;height:46px;border-radius:6px;background:var(--line-2);display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:10px}
-  /* ---- Register upload ---- */
-  .updrop{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;cursor:pointer;background:var(--surface-2)}
-  .updrop.over{border-color:var(--brand);background:#eef6f7}
-  .updrop h3{font-size:15px}
-  .upfacts{margin-top:14px;display:grid;gap:8px}
-  .upfacts>div{display:flex;gap:9px;font-size:12px;color:var(--ink-2);align-items:flex-start}
-  .upstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-  .upstats .stat{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:12px;text-align:center}
-  .upstats .stat b{display:block;font-size:22px;font-weight:700;letter-spacing:-.5px}
-  .upstats .stat span{font-size:11px;color:var(--ink-3)}
-  .mini-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line-2);font-size:12.5px}
-  .mini-row:last-child{border-bottom:none}
   button.link,.link{background:none;border:none;color:var(--brand);font-weight:600;cursor:pointer;font-size:inherit;padding:0;text-decoration:underline;font-family:inherit}
-  @media(max-width:1080px){.upstats{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:600px){
     .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
     .sidebar{flex-direction:row;overflow-x:auto;overflow-y:hidden}
-    .brand,.nav-group,.sidebar-foot,.search,.pill-demo,.user>div:last-child{display:none}
+    .brand,.search,.user>div:last-child{display:none}
     nav{display:flex;gap:4px;padding:6px 10px}
     .nav-item{width:auto;margin:0;white-space:nowrap;min-height:40px}
     .topbar{gap:10px;padding:0 12px}
@@ -367,31 +202,28 @@
     .dm-foot>div{flex-wrap:wrap}
   }
   @media(max-width:480px){.topbar .iconbtn,.topbar .user{display:none}.topbar .seg button{padding:7px 9px}}
-
   /* ---- Layout: numbered TCCC items on the left, one page per item ---- */
   [hidden]{display:none!important}
   body{font-size:15px;background:#fff}
   .app{grid-template-columns:276px minmax(0,1fr)}
-  .sidebar{background:#f4f6f6;color:var(--ink);border-right:1px solid var(--line)}
+  .sidebar{background:#f5f5f7;color:var(--ink);border-right:1px solid var(--line)}
   .brand{border-bottom:none;padding:18px 18px 8px}
   .brand .wm{color:var(--ink)}
   .brand .sub{color:var(--ink-2);font-size:12px}
-  .logo-mark{box-shadow:none}
   nav{padding:6px 10px 16px}
-  .nav-group{font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink-2);margin:18px 10px 6px;display:flex;justify-content:space-between}
   .nav-item{color:var(--ink);font-size:14.5px;min-height:38px;padding:5px 10px;border-radius:8px}
-  .nav-item:hover{background:#e7ebec}
+  .nav-item:hover{background:#e8e8ed}
   .nav-item.active{background:var(--brand);color:#fff}
-  .nav-item:focus-visible,.btn:focus-visible,.tile-item:focus-visible,.link:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px}
+  .nav-item:focus-visible,.btn:focus-visible,.link:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px}
   .nav-item .nm{flex:1;min-width:0;line-height:1.2}
   .num{flex:0 0 36px;font-size:12.5px;font-weight:700;text-align:center;padding:3px 0;border-radius:6px;background:#fff;border:1px solid var(--line);color:var(--brand)}
   .nav-item.active .num{border-color:#fff}
   .nav-item .cnt{font-size:12.5px;color:var(--ink-2);min-width:18px;text-align:right}
   .nav-item.active .cnt{color:#fff}
-  .sdot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;border:2px solid #9aa6ad}
+  .sdot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;border:2px solid #aeaeb2}
   .sdot.ok{background:#2f9e67;border-color:#2f9e67}.sdot.warn{background:#e0a030;border-color:#e0a030}.sdot.bad{background:#cf3a2d;border-color:#cf3a2d}
   .nav-item.active .sdot{box-shadow:0 0 0 2px #fff}
-  .nav-item.flash .cnt{background:#d5efe2;color:#14573a;border-radius:9px;padding:1px 7px;font-weight:700}
+  .nav-item.flash .cnt{background:#dff5e5;color:#1f7a4d;border-radius:9px;padding:1px 7px;font-weight:700}
   .topbar{border-bottom:1px solid var(--line)}
   .content{padding:26px 32px 70px}
   .content>*{max-width:1180px}
@@ -404,21 +236,6 @@
   .ih h1{margin:0;font-size:27px;letter-spacing:-.3px;line-height:1.15}
   .ih p{margin:5px 0 8px;color:var(--ink-2);max-width:64ch}
   .ih .mid{flex:1;min-width:240px}
-  .meter{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink-2)}
-  .meter .bar{width:150px;height:8px;border-radius:4px;background:#e3e8ea;overflow:hidden}
-  .meter .bar i{display:block;height:100%;background:var(--brand)}
-  .board-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-  .tile-item{display:flex;flex-direction:column;gap:9px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:14px;cursor:pointer;color:var(--ink);font-size:14.5px;min-height:128px;transition:border-color .15s,transform .15s}
-  .tile-item:hover{border-color:var(--brand);transform:translateY(-2px)}
-  .tile-item b{font-size:15.5px;line-height:1.25}
-  .tile-item .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
-  .tile-item .bar{height:6px;border-radius:3px;background:#e3e8ea;overflow:hidden;margin-top:auto}
-  .tile-item .bar i{display:block;height:100%;background:var(--brand)}
-  .tile-item.bad{border-color:#e3aaa4;background:#fff8f7}
-  .hero-line{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--bad-bg);border-radius:12px;padding:16px 20px;margin-bottom:26px}
-  .hero-line b{font-size:17px}
-  .sec-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
-  .sec-h h2{font-size:19px;margin:0}
   .sort-g{border:1px solid var(--line);border-radius:10px;margin-bottom:9px;overflow:hidden}
   .sort-g>summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;font-weight:600;list-style:none}
   .sort-g>summary::-webkit-details-marker{display:none}
@@ -433,7 +250,7 @@
   .search{min-width:190px}
   .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:90;max-width:90vw}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-  @media(max-width:1380px){.pill-demo,.user>div:last-child{display:none}}
+  @media(max-width:1380px){.user>div:last-child{display:none}}
   @media(max-width:900px){
     .app{grid-template-columns:216px minmax(0,1fr)}
     .search,.iconbtn,.user{display:none}
@@ -441,12 +258,11 @@
     .nav-item{font-size:14px;gap:8px;padding:5px 8px}
     .topbar{gap:10px;padding:0 14px}
     .content{padding:20px 16px 60px}
-    .board-items{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
   }
   @media(max-width:600px){
     .app{grid-template-columns:minmax(0,1fr)}
     .sidebar{border-right:none;border-bottom:1px solid var(--line)}
-    .nav-group,.nav-item .nm.long,.nav-item .cnt,#moreBtn{display:none}
+    .nav-item .nm.long,.nav-item .cnt,#moreBtn{display:none}
     .nav-item{flex:none;margin:0;align-items:center}
     #moreList{display:flex!important;gap:4px}
     nav{padding:6px 10px;align-items:center}
@@ -455,51 +271,47 @@
     .topbar .btn{padding:0 10px}
     .topbar .seg button{padding:7px 8px;white-space:nowrap}
   }
-
   /* ---- The certificate and its attachment sheets, laid out like the paper form ---- */
-  .paper{background:#fff;border:1px solid #1d2a30;max-width:940px;font-family:Arial,Helvetica,sans-serif;color:#111}
+  .paper{background:#fff;border:1px solid #1d1d1f;max-width:940px;font-family:Arial,Helvetica,sans-serif;color:#111}
   .paper table{width:100%;border-collapse:collapse}
-  .paper td,.paper th{border:1px solid #1d2a30;padding:9px 11px;font-size:14.5px;text-align:left;vertical-align:middle;font-weight:400}
+  .paper td,.paper th{border:1px solid #1d1d1f;padding:9px 11px;font-size:14.5px;text-align:left;vertical-align:middle;font-weight:400}
   .paper tr:first-child>*{border-top:0}.paper tr:last-child>*{border-bottom:0}
   .paper tr>*:first-child{border-left:0}.paper tr>*:last-child{border-right:0}
-  .paper table+table{border-top:1px solid #1d2a30}
+  .paper table+table{border-top:1px solid #1d1d1f}
   .paper .t{font-weight:700;font-size:17px}
-  .paper .sec{font-weight:700;font-size:15.5px;background:#eef3f3}
+  .paper .sec{font-weight:700;font-size:15.5px;background:#eff5fc}
   .paper .c{text-align:center}
   .paper .org{color:var(--ink-2);font-size:13.5px}
   .paper button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
   .paper [data-to]{cursor:pointer}
-  .paper tr[data-to]:hover,.paper td[data-to]:hover,.paper tr.on{background:#dff1ee}
+  .paper tr[data-to]:hover,.paper td[data-to]:hover,.paper tr.on{background:#e0eefd}
   .paper tr[data-to] button:not(.tick)::after,.paper td[data-to] button.arrow::after{content:' ›';color:var(--brand);font-weight:700}
   .paper button:focus-visible{outline:2px solid var(--brand-accent);outline-offset:3px}
   .paper .live{display:flex;gap:8px;align-items:center;font-size:13.5px}
   .paper .sign{height:84px;vertical-align:top;width:50%}
-  .paper .sign span{display:block;margin-top:30px;border-top:1px solid #1d2a30;padding-top:4px;font-size:12.5px;color:var(--ink-2)}
-  .state-line{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;max-width:940px;border-radius:10px;padding:13px 18px;margin-bottom:18px;background:#eef3f3}
+  .paper .sign span{display:block;margin-top:30px;border-top:1px solid #1d1d1f;padding-top:4px;font-size:12.5px;color:var(--ink-2)}
+  .state-line{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;max-width:940px;border-radius:10px;padding:13px 18px;margin-bottom:18px;background:#eff5fc}
   .state-line.bad{background:var(--bad-bg)}.state-line.ok{background:var(--ok-bg)}
-  .nav-item.no-files .num,.nav-item.no-files .nm{opacity:.6}
   #view-defects iframe{display:block;width:100%;height:calc(100vh - 176px);min-height:600px;border:1px solid var(--line);border-radius:12px;background:#f5f5f7}
-  .content.wide>*{max-width:none}
   @media(max-width:600px){
     .paper td,.paper th{padding:7px 6px;font-size:13px}
     .paper .t{font-size:14.5px}
-    .paper .hide-s{display:none}
     #view-defects iframe{height:78vh}
   }
   /* ---- Filling in the certificate ---- */
   .cert-bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;max-width:940px;margin-bottom:12px}
   .cert-bar select{height:40px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:#fff;font:inherit;max-width:340px}
   .save-note{font-size:13.5px;color:var(--ink-2)}.save-note.bad{color:var(--bad);font-weight:600}
-  .paper [data-f]{font:inherit;color:inherit;width:100%;border:0;border-bottom:1px dashed #7d9196;background:#f1f8f7;padding:5px 7px;border-radius:3px 3px 0 0;display:block;resize:none;field-sizing:content;min-height:31px}
-  .paper [data-f]:hover{background:#e4f2ef}
+  .paper [data-f]{font:inherit;color:inherit;width:100%;border:0;border-bottom:1px dashed #8a9bb0;background:#f2f7fd;padding:5px 7px;border-radius:3px 3px 0 0;display:block;resize:none;field-sizing:content;min-height:31px}
+  .paper [data-f]:hover{background:#e2eefc}
   .paper [data-f]:focus{outline:2px solid var(--brand-accent);outline-offset:0;background:#fff}
   .paper .tccc-no{display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap}
   .paper .tccc-no [data-f]{width:52px;text-align:center}
-  .paper .tick{width:100%;min-height:32px;text-align:center;border:1px dashed #7d9196;border-radius:4px;background:#f1f8f7}
-  .paper .tick:hover{background:#dff1ee}
+  .paper .tick{width:100%;min-height:32px;text-align:center;border:1px dashed #8a9bb0;border-radius:4px;background:#f2f7fd}
+  .paper .tick:hover{background:#e0eefd}
   .paper .tick[aria-pressed=true]{background:#fff;border-color:transparent;font-weight:700}
   .paper .signers{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:8px;font-size:12.5px;color:var(--ink-2)}
-  .paper .signers .val{display:block;min-height:21px;border-bottom:1px solid #1d2a30;color:#111;font-size:14px}
+  .paper .signers .val{display:block;min-height:21px;border-bottom:1px solid #1d1d1f;color:#111;font-size:14px}
   .choice{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
   .choice button{border:0;background:#fff;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
   .choice button+button{border-left:1px solid var(--line)}
@@ -508,19 +320,115 @@
   details.sample>summary{cursor:pointer;padding:13px 16px;font-weight:600;font-size:15px}
   details.sample>summary span{font-weight:400;color:var(--ink-2)}
   details.sample>div{padding:0 14px 14px}
-  #itemSheet>details.b8-sheet{border:1px solid var(--line);border-radius:10px;background:#fff}
-  #itemSheet>details.b8-sheet>summary{cursor:pointer;padding:12px 16px;font-weight:600}
-  #itemSheet>details.b8-sheet>div{padding:0 14px 14px}
   @media(max-width:600px){.paper{overflow-x:auto}.paper .signers{grid-template-columns:1fr}.paper .tccc-no{white-space:normal;flex-wrap:wrap}}
+  /* ---- Layout: menu, list of TCCC items, and the item that is open ---- */
+  .app{grid-template-columns:228px minmax(0,1fr)}
+  .brand{padding:18px 16px 14px;gap:11px}
+  .brand svg{flex:0 0 38px}
+  .brand .sub{white-space:nowrap}
+  .item[data-view=overview] .num{font-size:11px}
+  .nav-item .ico{width:20px;height:20px;flex:0 0 20px;opacity:1}
+  .nav-main .nav-item{min-height:46px;font-size:15px;font-weight:600;gap:11px;margin-bottom:4px}
+  .nav-rest{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+  .work{flex:1;display:flex;min-height:0}
+  #items{flex:0 0 318px;border-right:1px solid var(--line);background:#fff;overflow-y:auto;display:flex;flex-direction:column}
+  .items-head{padding:16px 14px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+  .items-head .row{display:flex;gap:8px}
+  .items-head select{flex:1;min-width:0;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 9px;background:#fff;font:inherit;font-weight:600}
+  .items-head .bar{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;margin-top:12px}
+  .items-head .bar i{display:block;height:100%;background:var(--done);transition:width .25s}
+  .items-head p{margin:6px 0 0;font-size:13px;color:var(--ink-2)}
+  .items-list{padding:8px}
+  .item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:8px 9px;font:inherit;color:var(--ink);cursor:pointer;min-height:52px}
+  .item:hover{background:var(--hover)}
+  .item.active{background:var(--brand);color:#fff}
+  .item:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .item .nm{flex:1;min-width:0;font-weight:600;font-size:14.5px;line-height:1.25}
+  .item small{display:flex;align-items:center;gap:6px;font-weight:400;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+  .item.active small,.item.active .cnt{color:#fff}
+  .item .cnt{font-size:12.5px;color:var(--ink-2)}
+  .item.na .num,.item.na .nm b{opacity:.55}
+  .item b{font-weight:600}
+  .item.active .num{border-color:#fff}
+  .item.flash .cnt{background:var(--ok-bg);color:var(--ok);border-radius:9px;padding:1px 7px;font-weight:700}
+  .item.flash .cnt:empty{background:none}
+  .items-gap{height:1px;background:var(--line);margin:8px 9px}
+  /* One colour for each step, the same everywhere */
+  .st-setup{--c:var(--setup)}.st-submit{--c:var(--submit)}.st-check{--c:var(--check)}.st-review{--c:var(--review)}.st-done{--c:var(--done)}.st-na{--c:#c7c7cc}.st-bad{--c:var(--bad)}
+  .sdot[class*=st-]{border-color:var(--c);background:var(--c)}
+  .sdot.st-setup,.sdot.st-na{background:none}
+  .item.active .sdot{box-shadow:0 0 0 2px #fff}
+  /* ---- Workflow ---- */
+  .flow{border:1px solid var(--line);border-radius:14px;background:#fff;max-width:940px;margin-bottom:22px}
+  .flow-head{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .flow-head h2{margin:0;font-size:18px;flex:1}
+  .flow-body{padding:16px}
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+  .step{position:relative;padding:6px 4px 10px;text-align:center}
+  .step .ball{position:relative;z-index:1;display:grid;place-items:center;width:26px;height:26px;margin:0 auto 7px;border-radius:50%;background:#fff;border:2px solid var(--c);font-weight:700;font-size:13px}
+  .step.has .ball{background:var(--c);color:#fff}
+  .step+.step::before{content:'';position:absolute;top:18px;left:-50%;width:100%;height:2px;background:var(--line)}
+  .step b{display:block;font-size:14px}.step small{color:var(--ink-2);font-size:12.5px}
+  .track{width:100%;border-collapse:collapse;font-size:13.5px}
+  .track th{font-weight:600;font-size:12.5px;color:var(--ink-2);padding:4px 2px 8px;text-align:center}
+  .track th:first-child,.track td:first-child{text-align:left}
+  .track th small{display:block;font-weight:400;font-size:11.5px}
+  .track td{border-top:1px solid var(--line);padding:0 2px;height:36px;text-align:center}
+  .track tr[data-to]{cursor:pointer}.track tr[data-to]:hover{background:var(--hover)}
+  .track button{border:0;background:none;font:inherit;padding:0;cursor:pointer;text-align:left}
+  .track .pt{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid var(--line)}
+  .track .pt.past{background:var(--done);border-color:var(--done)}
+  .track .pt.now{background:var(--c);border-color:var(--c);box-shadow:0 0 0 4px var(--soft)}
+  .back{display:inline-flex;align-items:center;gap:6px;margin-bottom:14px}
+  .item-flow{border:1px solid var(--line);border-radius:14px;max-width:940px;padding:14px 16px;margin:16px 0 18px}
+  .item-flow .step.past .ball{background:var(--done);border-color:var(--done);color:#fff}
+  .item-flow .step.next .ball{border-color:#c7c7cc}
+  .flow-now{display:flex;align-items:center;gap:9px 14px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
+  .flow-now p{margin:0;font-size:14.5px;flex:1;min-width:200px}
+  .flow-now div{display:flex;gap:8px;flex-wrap:wrap}
+  .reason{margin:12px 0 0;padding:10px 12px;border-radius:9px;background:var(--warn-bg);font-size:14px}
+  .past-moves{max-width:940px;margin-top:16px;font-size:14px}
+  .past-moves summary{cursor:pointer;font-weight:600}
+  .past-moves li{margin:6px 0}
+  .links-in{display:grid;gap:7px;padding:12px 16px;border-bottom:1px solid var(--line-2)}
+  .links-in>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .links-in>div>span:first-child{flex:1;min-width:160px;overflow-wrap:anywhere}
+  .drop.over{outline:2px dashed var(--brand);outline-offset:4px;border-radius:12px}
+  .btn[aria-disabled=true]{opacity:.5}
+  .content{flex:1;min-width:0;padding:22px 26px 70px}
+  .content.full{padding:0;overflow:hidden}
+  .content.full #view-defects,.content.full #view-defects iframe{height:100%;min-height:0;border:0;border-radius:0}
+  .ih .big{flex-basis:56px;height:56px;font-size:20px}
+  .ih h1{font-size:24px}
+  .ih p{margin:4px 0 0;font-size:14px}
+  @media(max-width:1000px){
+    .work{flex-direction:column}
+    #items{flex:0 0 auto;border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+    .items-head{padding:10px 14px 8px;border:0;position:static}
+    .items-head .bar,.items-head p,.items-gap{display:none}
+    .items-list{display:flex;gap:5px;overflow-x:auto;padding:2px 12px 9px}
+    .item{width:auto;flex:0 0 auto;min-height:40px;padding:4px 9px}
+    .item .nm{white-space:nowrap}.item small{display:none}
+    .content{padding:18px 16px 60px}
+  }
+  @media(max-width:600px){
+    .app{grid-template-columns:minmax(0,1fr)}
+    .nav-main,.nav-rest{display:flex;gap:4px;margin:0;padding:0;border:0}
+    .nav-main .nav-item{min-height:40px;margin:0;font-size:14px}
+    #moreList{display:flex}
+    .step small{display:none}.step b{font-size:12px}
+      .track th:first-child{min-width:120px}#workflow .flow-body{overflow-x:auto}
+    .flow-head h2{flex-basis:100%}
+    .flow-now div,.flow-now .btn{width:100%}.flow-now .btn{justify-content:center}
+  }
 </style>
 </head>
 <body data-role="lta">
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <div class="logo-mark">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#073b42" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6"/></svg>
-      </div>
+      <!-- The original Rectify mark: the letter R with a tick for its leg -->
+      <svg viewBox="0 0 48 48" width="38" height="38" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="12" fill="#0071e3"/><path d="M16 36V12h9a7 7 0 0 1 0 14h-9M22 26l5.5 6L36 19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div>
         <span class="wm">Rectify</span>
         <span class="sub">Handover Management</span>
@@ -542,8 +450,6 @@
         <button data-role="admin">Admin</button>
       </div>
       <div class="spacer"></div>
-      <button class="btn primary" id="topConnect" hidden>Connect a source</button>
-      <span class="pill-demo">PROTOTYPE · synthetic data</span>
       <button class="iconbtn" title="Notifications">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
         <span class="dot-red"></span>
@@ -557,6 +463,8 @@
       </div>
     </header>
 
+    <div class="work">
+    <aside id="items" aria-label="TCCC items" hidden></aside>
     <div class="content" id="content">
       <section id="itemHead" hidden></section>
       <section id="itemSheet" aria-label="Attachment sheet" hidden style="margin-bottom:18px"></section>
@@ -572,17 +480,20 @@
       <section class="view" data-view="reports" id="view-reports"></section>
       <section class="view" data-view="settings" id="view-settings"></section>
       <section id="filesPanel" aria-label="Files" hidden></section>
+      <section id="itemSample" aria-label="History and sample" hidden></section>
+    </div>
     </div>
   </div>
 </div>
 
 <div class="overlay" id="overlay"><div class="review" id="review"></div></div>
 
-<script src="vendor/supabase.js"></script>
 <script src="vendor/xlsx.full.min.js"></script>
 <script src="sorter.js"></script>
 <script src="certificate.js"></script>
 <script src="sample.js"></script>
+<script src="config.js"></script>
+<script src="browser-host.js"></script>
 <script>
 /* ---------------- Made-up documents and systems, shown as samples ---------------- */
 const DOCS = [
@@ -666,8 +577,7 @@ function renderDocuments(){
     </tr>`).join("");
   $("#view-documents").innerHTML=`
     <div class="page-head"><div><h1>All files</h1>
-    <p>Every file of this contract, across all TCCC items.</p></div>
-    <div style="display:flex;gap:9px"><button class="btn" id="docFormsg">Submit internal docs (FormSG)</button></div></div>
+    <p>Every file of this contract, across all TCCC items.</p></div></div>
     <details class="sample" style="max-width:none;margin:0 0 16px" id="docSample" ${docSampleOpen?'open':''}><summary>Sample: a document register <span>(made-up documents)</span></summary><div>
     <div class="filterbar">
       <div class="fsearch-wrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
@@ -682,7 +592,6 @@ function renderDocuments(){
       <tbody>${body||'<tr><td colspan="8"><div class="empty"><h3>No documents match</h3><p>Try clearing the filters.</p></div></td></tr>'}</tbody>
     </table></div></div></div></details>`;
   $("#docSample").ontoggle=e=>{docSampleOpen=e.target.open;};
-  const fb=$("#docFormsg");if(fb)fb.onclick=openFormSG;
   $("#docSearch").addEventListener("input",e=>{docFilter.q=e.target.value;const p=e.target.selectionStart;renderDocuments();const el=$("#docSearch");el.focus();el.setSelectionRange(p,p)});
   $("#docStatus").addEventListener("change",e=>{docFilter.status=e.target.value;renderDocuments()});
   $("#docCat").addEventListener("change",e=>{docFilter.cat=e.target.value;renderDocuments()});
@@ -715,7 +624,6 @@ function accessChipType(a){if(/Full/.test(a))return 'info';if(/review/i.test(a))
 function applyRoleVisibility(){
   const isAdmin=role()==='admin';
   const na=$("#navAccess"); if(na)na.style.display=isAdmin?'':'none';
-  $("#topConnect").hidden=!api||!can('connect');
   if(currentView==='access'&&!isAdmin)go('overview');
 }
 function ensureAcctIds(){ACCOUNTS.forEach((a,i)=>{if(!a._id)a._id='AC'+i+'_'+Math.random().toString(36).slice(2,6);});}
@@ -728,7 +636,7 @@ function renderAccess(){
       <div class="page-head"><div><div class="crumb">Admin · Access control</div><h1>Access &amp; Accounts</h1></div></div>
       <div class="card"><div class="empty"><div class="ei">🔒</div><h3>Restricted to the Master Administrator</h3>
       <p>Only the Admin account can create user profiles and grant access. Your role (${esc(ROLE_META[role()].role)}) doesn't have user-management rights.</p>
-      <button class="btn sm" style="margin-top:14px" onclick="go('overview')">Back to Overview</button></div></div>`;
+      <button class="btn sm" style="margin-top:14px" onclick="go('overview')">Back to TCCC</button></div></div>`;
     return;
   }
   ensureAcctIds();
@@ -797,7 +705,7 @@ function addAccount(){
 
 function renderIntegrations(){
   const srcs=[
-    {n:"Google Drive", m:api?DRIVE_MODES[api.drive.mode]:"Needs the Rectify server (npm start)", pr:"P1", live:!!api},
+    {n:"Google Drive", m:DRIVE_MODES[api.drive.mode], pr:"P1", live:true},
     {n:"SharePoint", m:"Microsoft Graph API — Sites.Selected", pr:"P1"},
     {n:"OneDrive", m:"Microsoft Graph API — narrowly scoped", pr:"P1"},
     {n:"Manual upload", m:"Secure upload with release authorisation", pr:"P1", active:true},
@@ -807,7 +715,7 @@ function renderIntegrations(){
   $("#view-integrations").innerHTML=`
     <div class="page-head"><div><div class="crumb">Admin</div><h1>Integrations</h1>
     <p>Controlled release gateway between LTA's internal sources and the Rectify collaboration environment. Deny-by-default.</p></div></div>
-    <div class="banner" style="background:var(--info-bg);border-color:#bcdde6;color:#114a5e">ⓘ <b>${api?'Google Drive is live. The other sources are mock adapters.':'Mock adapters only.'}</b> No internal LTA data source is connected in this prototype. A folder name is never treated as proof a file is authorised for release.</div>
+    <div class="banner" style="background:var(--info-bg);border-color:#bcd9f7;color:#0a4482">ⓘ <b>Google Drive is live. The other sources are mock adapters.</b> No internal LTA data source is connected in this prototype. A folder name is never treated as proof a file is authorised for release.</div>
     <div class="card"><div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Source</th><th>Proposed integration</th><th>Priority</th><th>Status</th></tr></thead>
     <tbody>${srcs.map(s=>`<tr><td><b>${s.n}</b></td><td class="muted">${s.m}</td><td>${chipFor('muted',s.pr)}</td>
@@ -820,7 +728,7 @@ function placeholder(view,title,crumb,msg){
   $("#view-"+view).innerHTML=`
     <div class="page-head"><div><div class="crumb">${crumb}</div><h1>${title}</h1></div></div>
     <div class="card"><div class="empty"><div class="ei">◫</div><h3>${title} — in the roadmap</h3><p>${msg}</p>
-    <button class="btn sm" style="margin-top:14px" onclick="go('overview')">Back to Overview</button></div></div>`;
+    <button class="btn sm" style="margin-top:14px" onclick="go('overview')">Back to TCCC</button></div></div>`;
 }
 
 /* ---------------- Review overlay ---------------- */
@@ -921,16 +829,18 @@ $("#overlay").addEventListener("click",e=>{if(e.target.id==='overlay')closeRevie
 const RENDER={overview:renderOverview,actions:renderActions,packages:renderPackages,documents:renderDocuments,
   systems:renderSystems,acceptance:renderAcceptance,access:renderAccess,integrations:renderIntegrations};
 function renderCurrent(){
-  const pane=currentView==='b8'?'defects':currentView;
-  $("#content").classList.toggle('wide',currentView==='b8');
-  $$(".nav-item").forEach(n=>{const on=n.dataset.view===currentView;n.classList.toggle("active",on);on?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current');});
-  $$(".view").forEach(v=>v.classList.toggle("active",v.dataset.view===pane));
+  const content=$("#content");
+  content.classList.toggle('full',currentView==='defects');
+  $$("#nav .nav-item[data-view]").forEach(n=>{const on=n.dataset.view===(inTccc(currentView)?'overview':currentView);n.classList.toggle("active",on);on?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current');});
+  $$(".view").forEach(v=>v.classList.toggle("active",v.dataset.view===currentView));
+  renderItems();
+  if(RENDER[currentView])RENDER[currentView]();
+  else if(currentView==='reports')placeholder('reports','Reports','Workspace','Handover readiness reports, document register exports and package manifests.');
+  else if(currentView==='settings')placeholder('settings','Settings','Admin','Contract, companies, TCCC templates, workflow routing and defect integration settings.');
   renderItemHead();
-  if(RENDER[pane])RENDER[pane]();
-  else if(pane==='reports')placeholder('reports','Reports','Workspace','Handover readiness reports, document register exports and package manifests.');
-  else if(pane==='settings')placeholder('settings','Settings','Admin','Contract, companies, TCCC templates, workflow routing and defect integration settings.');
   renderSheet();
   renderFilesPanel();
+  paintItems();
 }
 // `showSample`: open the sample on that tab and bring it into view.
 function go(view,showSample=false){
@@ -941,18 +851,18 @@ function go(view,showSample=false){
   if(button&&button.closest('#moreList'))showMore(true);
   renderCurrent();
   $("#content").scrollTop=0;
-  if(showSample){const s=$("#itemSheet .sample");if(s)s.scrollIntoView({block:"start"});}
-  if(button)button.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(showSample){const s=$("#itemSample .sample");if(s)s.scrollIntoView({block:"start"});}
+  const open=$("#items .item.active")||button;
+  if(open)open.scrollIntoView({block:'nearest',inline:'nearest'});
 }
+$("#items").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)go(b.dataset.view)});
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)go(b.dataset.view)});
 
 // `fromModule`: the account was switched inside the defect module, so it is already up to date.
 async function setRole(next,fromModule){
   if(fromModule)await saveNow();else if(!await leaveCertificate())return;
-  if(api){
-    try{await signIn(next);}
-    catch(err){alert('Could not switch role: '+err.message);return;}
-  }
+  try{await signIn(next);}
+  catch(err){alert('Could not switch role: '+err.message);return;}
   $$("#roleSeg button").forEach(b=>b.classList.toggle("on",b.dataset.role===next));
   document.body.dataset.role=next;
   const m=ROLE_META[next];
@@ -968,13 +878,7 @@ $("#roleSeg").addEventListener("click",e=>{const b=e.target.closest("button");if
 
 $("#globalSearch").addEventListener("keydown",e=>{if(e.key==='Enter'){docFilter.q=fileQuery=e.target.value;go('documents');}});
 
-/* ---------------- Supabase (file storage when there is no Rectify server) ----------------
-   Test project. Anyone with this page can read what is stored there, so use made-up files only. */
-const SUPABASE_URL='https://keezfwocmorouyrujhpq.supabase.co';
-const SUPABASE_KEY='sb_publishable_8aQhUztYg_p43OgDaICPZg_q-_7_Lic';
-let sb=null;
-try{ if(window.supabase&&SUPABASE_URL&&SUPABASE_KEY){ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);} }catch(e){ console.warn('Supabase init failed',e); }
-/* ---------------- The TCCC certificate: menu, form, attachment sheets and files ---------------- */
+/* ---------------- The TCCC certificate: form, workflow, attachment sheets and files ---------------- */
 const ITEMS=Certificate.FORM.items;
 const itemById=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 const itemOptions=(selected,blank='')=>(blank?`<option value="">${blank}</option>`:'')+ITEMS.map(i=>`<option value="${i.id}" ${i.id===selected?'selected':''}>${i.code} ${esc(i.name)}</option>`).join('');
@@ -982,32 +886,19 @@ const longDate=iso=>new Date(iso+'T00:00').toLocaleDateString('en-SG',{day:'nume
 const plural=(n,word)=>`${n.toLocaleString()} ${word}${n===1?'':'s'}`;
 const sample=Certificate.clean(SAMPLE);
 let currentView='overview';
-let filed={documents:[],links:[]};
+let filed={documents:[],links:[],sources:[]};
 let defectSummary=null; // Sent by the defect module: { total, open, safetyOpen }, without its sample defects
 
 /* ---- Certificates: one per contract, filled in by LTA and saved while typing ---- */
 let certificates=[];
 let cert=Certificate.clean(); // The certificate on screen. It has no id until something is filled in.
 const canFill=()=>can('certificate');
-const thisBrowserOnly=()=>!api||api.drive.mode==='claude';
-const LOCAL_KEY='rectify-certificates', OPEN_KEY='rectify-open-certificate';
+const OPEN_KEY='rectify-open-certificate';
 const readLocal=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
 const writeLocal=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch(e){console.warn('Browser storage is not available',e);}};
 
-/* Without a Rectify server the certificates stay in this browser. */
-async function certificateApi(method,id,body){
-  if(api)return callApi(method,'certificates'+(id?'/'+id:''),body);
-  const list=readLocal(LOCAL_KEY,[]);
-  if(method==='GET')return {certificates:canFill()?list:list.filter(c=>c.contract)};
-  const never=()=>false;
-  let certificate;
-  if(method==='DELETE')Certificate.deleteCertificate(list,id,never);
-  else certificate=Certificate.saveCertificate(list,id,body,{newId:()=>crypto.randomUUID(),user:ROLE_META[role()].name,inUse:never,mayUse:()=>true});
-  writeLocal(LOCAL_KEY,list);
-  return {certificate};
-}
 async function loadCertificates(){
-  try{({certificates}=await certificateApi('GET'));}
+  try{({certificates}=await callApi('GET','certificates'));}
   catch(e){certificates=[];alert('Could not load the certificates: '+e.message);}
   const wanted=cert.id||readLocal(OPEN_KEY,null);
   const found=certificates.find(c=>c.id===wanted)||certificates.at(-1);
@@ -1036,15 +927,15 @@ function saveNow(){
   const target=cert;
   saving=saving.then(async()=>{
     try{
-      const {certificate}=await certificateApi('POST',target.id,target);
+      const {certificate}=await callApi('POST','certificates'+(target.id?'/'+target.id:''),target);
       const isNew=!target.id, renamed=isNew||(certificates.find(c=>c.id===certificate.id)||{}).contract!==certificate.contract;
       // Only these two are copied back, so text being typed is never replaced.
       target.id=certificate.id;target.updatedAt=certificate.updatedAt;
       certificates=isNew?[...certificates,certificate]:certificates.map(c=>c.id===certificate.id?certificate:c);
       if(target!==cert)return;
       writeLocal(OPEN_KEY,cert.id);
-      noteSave(thisBrowserOnly()?'Saved in this browser only':'Saved');
-      if(renamed){renderCertificateBar();paintProgress();}
+      noteSave(api.keptInBrowser?'Saved in this browser only':'Saved');
+      if(renamed){renderItems();if(currentView==='overview')renderCertificateBar();paintProgress();}
     }catch(e){if(target===cert)noteSave('Not saved: '+e.message,true);}
   });
   return saving;
@@ -1061,12 +952,12 @@ async function newCertificate(){
   const first=$("[data-f=contract]");if(first)first.focus();
 }
 async function openCertificate(id){
-  if(!await leaveCertificate()){renderCertificateBar();return;}
+  if(!await leaveCertificate()){renderItems();paintItems();return;}
   showCertificate(certificates.find(c=>c.id===id));go('overview');
 }
 async function removeCertificate(){
   if(!await askFirst(`Delete the certificate ${cert.contract?'for '+cert.contract:'without a contract number'}? This cannot be undone.`,'Delete'))return;
-  try{await saveNow();await certificateApi('DELETE',cert.id);}catch(e){alert(e.message);return;}
+  try{await saveNow();await callApi('DELETE','certificates/'+cert.id);}catch(e){alert(e.message);return;}
   certificates=certificates.filter(c=>c.id!==cert.id);
   showCertificate(certificates.at(-1)||null);go('overview');
 }
@@ -1115,55 +1006,55 @@ $("#content").addEventListener('click',e=>{
   e.stopPropagation();
   const [id,value]=b.dataset.tick.split(':'), now=cert.items[id].attached===value?'':value;
   tick(id,now);changed();
-  if(currentView===id)renderSheet();
+  if(currentView===id){renderSheet();renderItemHead();}
 },true);
 
-/* ---- How complete each item is, worked out from the certificate, its files and the defect module ---- */
+/* ---- Where each item is in its workflow, and how complete its files are ---- */
+const STEPS=Certificate.STEPS, stepById=Object.fromEntries(STEPS.map(s=>[s.id,s]));
+const PARTY={lta:'LTA',contractor:'Contractor',operator:'Operator'};
 const allFiles=()=>[...filed.documents.map(d=>({...d,kind:'documents'})),...filed.links.map(l=>({...l,kind:'links'}))].filter(f=>f.contract===cert.contract);
 const filesOf=id=>allFiles().filter(f=>f.section===id);
-const isNil=text=>/^nil\.?$/i.test(text.trim());
+const isNil=Certificate.isNil;
 /* Sheets are numbered in order, skipping items that are not attached. */
 const sheetNo=(c,id)=>c.items[id].attached==='yes'?ITEMS.filter(i=>c.items[i.id].attached==='yes').findIndex(i=>i.id===id)+1:'';
 function lineFiles(id,text,files){
   if(!text.trim()||isNil(text))return [];
   return cert.items[id].rows.filter(r=>r.text.trim()).length===1?files:files.filter(f=>Sorter.fitsLine(text,f.title,f.location||''));
 }
-let progress={};
+let progress={}; // For each item: step, detail, row counts and number of files
 function workOutProgress(){
   const bySection=new Map(ITEMS.map(i=>[i.id,[]]));
   allFiles().forEach(f=>bySection.get(f.section).push(f));
   ITEMS.forEach(({id})=>{
-    const {attached,rows,ends}=cert.items[id], files=bySection.get(id), counts=rows.map(r=>lineFiles(id,r.text,files).length);
-    const filled=rows.filter(r=>r.text.trim()), have=counts.filter(Boolean).length, d=defectSummary;
-    let state='none', label;
-    if(id==='b8'&&d&&d.safetyOpen){state='bad';label=`${d.open} open, ${d.safetyOpen} safety related`;}
-    else if(!attached)label=files.length?`${plural(files.length,'file')}, not ticked yet`:'Not filled in';
-    else if(attached==='no'){state=files.length?'warn':'na';label=files.length?`Not applicable, but has ${plural(files.length,'file')}`:'Not applicable';}
-    else if(id==='b8'){state=!d?'none':d.open?'warn':'ok';label=!d?'Loading defects':d.open?`${d.open} open`:d.total?'All defects closed':'No defects yet, samples not counted';}
-    else if(id==='b9'){state=!ends?'none':ends<_dIso(new Date())?'ok':'warn';label=!ends?'No end date yet':(state==='ok'?'Ended ':'Ends ')+longDate(ends);}
-    else if(!filled.length)label='Rows still blank';
-    else if(filled.every(r=>isNil(r.text))){state='ok';label='Nil';}
-    else{const due=filled.filter(r=>!isNil(r.text)).length;state=!have?'none':have===due?'ok':'warn';label=!have?'No files yet':due===1?'Files attached':`${have} of ${due} rows have files`;}
-    progress[id]={state,label,counts,files:files.length};
+    const item=cert.items[id], files=bySection.get(id), counts=item.rows.map(r=>lineFiles(id,r.text,files).length);
+    const filled=item.rows.filter(r=>r.text.trim()), due=filled.filter(r=>!isNil(r.text)).length, have=counts.filter(Boolean).length, d=defectSummary;
+    const step=item.attached==='no'?'na':Certificate.stepOf(item);
+    const detail=item.attached==='no'?(files.length?`Has ${plural(files.length,'file')}`:'')
+      :!item.attached?'Not ticked yet'
+      :id==='b8'&&d&&d.open?`${d.open} open, ${d.safetyOpen} safety related`
+      :id==='b9'?(item.ends?(item.ends<_dIso(new Date())?'Ended ':'Ends ')+longDate(item.ends):'No end date yet')
+      :!filled.length?'Sheet still blank':!due?'Nil':have===due?'All files in':`${have} of ${due} rows have files`;
+    progress[id]={step,detail,counts,files:files.length,rowsWithoutFiles:id==='b8'||id==='b9'?0:due-have};
   });
 }
+const stepName=step=>step==='na'?'Not applicable':stepById[step].name;
+const dotClass=id=>id==='b8'&&defectSummary&&defectSummary.safetyOpen?'st-bad':'st-'+progress[id].step;
+const inPlay=()=>ITEMS.filter(i=>cert.items[i.id].attached!=='no');
 /* What still stands between this certificate and the signatures. */
 function outstanding(){
-  const need=id=>cert.items[id].attached==='yes'&&(id==='b9'?!cert.items.b9.ends:id!=='b8'&&progress[id].state!=='ok');
   return {
     blanks:[['contract','contract number'],['seq','sequence number'],['title','description'],['contractor','contractor']].filter(([k])=>!cert[k].trim()).map(([,name])=>name),
-    undecided:ITEMS.filter(i=>!cert.items[i.id].attached), missing:ITEMS.filter(i=>need(i.id)), safety:defectSummary?defectSummary.safetyOpen:null
+    undecided:ITEMS.filter(i=>!cert.items[i.id].attached), notAccepted:ITEMS.filter(i=>cert.items[i.id].attached==='yes'&&progress[i.id].step!=='done'),
+    safety:defectSummary?defectSummary.safetyOpen:null
   };
 }
 function paintProgress(){
   workOutProgress();
-  $$("[data-count]").forEach(el=>{const n=progress[el.dataset.count].files;el.textContent=n?n.toLocaleString():'';});
-  $$("[data-dot]").forEach(el=>{el.className='sdot '+progress[el.dataset.dot].state;el.hidden=progress[el.dataset.dot].state==='na';});
-  $$("[data-label]").forEach(el=>{const id=el.dataset.label, n=sheetNo(cert,id), {state,label}=progress[id];el.textContent=state==='na'?'':n?`Sheet ${n}: ${label}`:label;});
-  $$(".nav-item[data-view^=b]").forEach(el=>el.classList.toggle('no-files',progress[el.dataset.view].state==='na'));
+  $$("[data-remark]").forEach(el=>{const id=el.dataset.remark, n=sheetNo(cert,id), {step,detail}=progress[id];el.textContent=step==='na'?detail:n?`Sheet ${n}: ${stepName(step)}`:detail;});
   $$("[data-mirror]").forEach(el=>{el.textContent=cert.contract||'(CONTRACT#)';});
   $("#navActions").textContent=actionsFor(role()).length||'';
-  if(currentView==='overview')paintStateLine();
+  paintItems();
+  if(currentView==='overview'){paintStateLine();renderWorkflow();}
   if(currentView==='acceptance')renderAcceptance();
   if(currentView==='actions')renderActions();
   if(itemById[currentView]){renderItemHead();paintSheet();}
@@ -1171,26 +1062,21 @@ function paintProgress(){
 
 /* ---- My Actions, worked out from the certificate on screen ---- */
 function actionsFor(who){
-  if(!cert.contract)return who==='lta'||who==='admin'?[{t:'Fill in the contract number',sub:'Files and defects can be added once the certificate has one',pri:'high',view:'overview'}]:[];
+  const lta=who==='lta'||who==='admin';
+  if(!cert.contract)return lta?[{t:'Fill in the contract number',sub:'Files can be added once the certificate has one',pri:'high',view:'overview'}]:[];
   const o=outstanding(), list=[];
-  if(o.safety)list.push({t:`Close ${plural(o.safety,'safety-related defect')}`,sub:'Outstanding / Defect Module · blocks handover',pri:'high',view:'b8'});
-  if(who==='lta'||who==='admin'){
-    if(o.blanks.length)list.push({t:'Complete the top of the certificate',sub:'Still blank: '+o.blanks.join(', '),pri:'high',view:'overview'});
-    if(o.undecided.length)list.push({t:`Tick Attached or Not Applicable for ${plural(o.undecided.length,'item')}`,sub:o.undecided.map(i=>i.code).join(', '),pri:'med',view:'overview'});
-  }
-  if(who==='operator'){
-    const ready=filed.documents.filter(d=>d.contract===cert.contract&&d.released).length;
-    if(ready)list.push({t:`Review ${plural(ready,'released file')}`,sub:'Released to you by LTA',pri:'med',view:'documents'});
-  }else o.missing.forEach(i=>list.push({t:`${i.code} ${i.name}`,sub:progress[i.id].label,pri:'low',view:i.id}));
-  if(who==='lta'){
-    const held=filed.documents.filter(d=>d.contract===cert.contract&&!d.released&&d.scan.result==='passed').length;
-    if(held)list.push({t:`Release ${plural(held,'file')} to the Operator`,sub:'The Operator cannot see them yet',pri:'med',view:'documents'});
-  }
+  if(o.safety)list.push({t:`Close ${plural(o.safety,'safety-related defect')}`,sub:'Defect Management · blocks handover',pri:'high',view:'defects'});
+  if(lta&&o.blanks.length)list.push({t:'Complete the top of the certificate',sub:'Still blank: '+o.blanks.join(', '),pri:'high',view:'overview'});
+  if(lta&&o.undecided.length)list.push({t:`Tick Attached or Not Applicable for ${plural(o.undecided.length,'item')}`,sub:o.undecided.map(i=>i.code).join(', '),pri:'med',view:'overview'});
+  o.notAccepted.forEach(i=>{
+    const s=stepById[progress[i.id].step];
+    if(s.by===who||(lta&&s.by==='lta'))list.push({t:`${i.code} ${i.name}`,sub:`${s.name}: ${progress[i.id].detail}`,pri:'low',view:i.id});
+  });
   return list;
 }
 function renderActions(){
   const list=actionsFor(role());
-  $("#view-actions").innerHTML=`<div class="page-head"><div><h1>My Actions</h1><p>${cert.contract?`What ${esc(cert.contract)} still needs from you.`:'No contract number has been filled in yet.'}</p></div></div>
+  $("#view-actions").innerHTML=`<div class="page-head"><div><h1>My Actions</h1><p>${cert.contract?`What ${esc(cert.contract)} is waiting for from you.`:'No contract number has been filled in yet.'}</p></div></div>
     <div class="card">${list.map((a,n)=>`<div class="action-item pri-${a.pri}" data-n="${n}" role="button" tabindex="0"><div class="amark"></div><div class="atext"><div class="at">${esc(a.t)}</div><div class="asub">${esc(a.sub)}</div></div></div>`).join('')||'<div class="empty"><h3>Nothing waiting on you</h3></div>'}</div>`;
   $$("#view-actions [data-n]").forEach(el=>{el.onclick=()=>go(list[el.dataset.n].view);el.onkeydown=e=>{if(e.key==='Enter')el.click();};});
 }
@@ -1203,43 +1089,87 @@ function renderPackages(){
   $$("#view-packages [data-open]").forEach(b=>b.onclick=()=>openCertificate(b.dataset.open));
 }
 
-/* ---- Menu ---- */
+/* ---- Menu: defects, TCCC, and everything else ---- */
+const ICONS={
+  defects:'<path d="M12 3l8 3v6c0 4.6-3.3 7.9-8 9-4.7-1.1-8-4.4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  overview:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>'
+};
 function renderMenu(){
-  const row=(view,name)=>`<button class="nav-item" data-view="${view}"><span class="nm">${name}</span></button>`;
+  const row=(view,name)=>`<button class="nav-item" data-view="${view}">${ICONS[view]?`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[view]}</svg>`:''}<span class="nm">${name}</span></button>`;
   $("#nav").innerHTML=`
-    ${row('overview','Overview')}
-    <button class="nav-item" data-view="actions"><span class="nm">My Actions</span><span class="badge" id="navActions"></span></button>
-    <div class="nav-group"><span>TCCC certificate</span><span>Files</span></div>
-    ${ITEMS.map(i=>`<button class="nav-item" data-view="${i.id}" title="${i.code} ${esc(i.form)}"><span class="num">${i.code}</span><span class="nm long">${esc(i.name)}</span><span class="cnt" data-count="${i.id}"></span><span class="sdot" data-dot="${i.id}"></span></button>`).join('')}
-    ${row('acceptance','Acceptance and signatures')}
-    <button class="nav-item" id="moreBtn" aria-expanded="false" style="margin-top:14px;color:var(--ink-2)"><span class="nm">More</span><span aria-hidden="true">▾</span></button>
-    <div id="moreList" hidden>
-      ${row('packages','Contracts')}${row('documents','All files')}${row('systems','Systems &amp; Assets')}${row('reports','Reports')}
-      <button class="nav-item" id="navAccess" data-view="access"><span class="nm">Access &amp; Accounts</span></button>${row('integrations','Integrations')}${row('settings','Settings')}
+    <div class="nav-main">${row('defects','Defect Management')}${row('overview','TCCC')}</div>
+    <div class="nav-rest">
+      <button class="nav-item" data-view="actions"><span class="nm">My Actions</span><span class="badge" id="navActions"></span></button>
+      <button class="nav-item" id="moreBtn" aria-expanded="false"><span class="nm">More</span><span aria-hidden="true">▾</span></button>
+      <div id="moreList" hidden>
+        ${row('packages','Contracts')}${row('documents','All files')}${row('systems','Systems &amp; Assets')}${row('reports','Reports')}
+        <button class="nav-item" id="navAccess" data-view="access"><span class="nm">Access &amp; Accounts</span></button>${row('integrations','Integrations')}${row('settings','Settings')}
+      </div>
     </div>`;
   $("#moreBtn").onclick=()=>showMore($("#moreList").hidden);
 }
 function showMore(open){$("#moreList").hidden=!open;$("#moreBtn").setAttribute('aria-expanded',open);}
 
-/* ---- Overview: the certificate to fill in, and the sample below it ---- */
+/* ---- Middle pane: the certificate, its 14 items and the signatures ---- */
+const inTccc=view=>view==='overview'||view==='acceptance'||!!itemById[view];
+function renderItems(){
+  const box=$("#items");
+  box.hidden=!inTccc(currentView);
+  if(box.hidden)return;
+  const page=(view,num,name,small)=>`<button class="item" data-view="${view}"><span class="num">${num}</span><span class="nm"><b>${name}</b><small>${small}</small></span></button>`;
+  box.innerHTML=`<div class="items-head"><div class="row">${certificates.length?`<select id="certPick" aria-label="Contract on screen">${cert.id?'':'<option value="">New certificate</option>'}${certificates.map(c=>`<option value="${c.id}" ${c.id===cert.id?'selected':''}>${esc(certificateName(c))}</option>`).join('')}</select>`:`<b style="flex:1;align-self:center">${canFill()?'New certificate':'No certificate yet'}</b>`}
+      ${canFill()&&cert.id?'<button class="btn" id="certNew">New TCCC</button>':''}</div>
+      <div class="bar"><i id="itemsBar"></i></div><p id="itemsDone"></p></div>
+    <div class="items-list">${page('overview','TCCC','Certificate and workflow','First page of the form')}
+      <div class="items-gap"></div>
+      ${ITEMS.map(i=>`<button class="item" data-view="${i.id}" title="${i.code} ${esc(i.form)}"><span class="num">${i.code}</span><span class="nm"><b>${esc(i.name)}</b><small><span class="sdot" data-dot="${i.id}"></span><span data-step="${i.id}"></span></small></span><span class="cnt" data-count="${i.id}"></span></button>`).join('')}
+      <div class="items-gap"></div>
+      ${page('acceptance','C','Acceptance and signatures','LTA and the Operator')}</div>`;
+  const pick=$("#certPick",box), add=$("#certNew",box);
+  if(pick)pick.onchange=()=>openCertificate(pick.value);
+  if(add)add.onclick=newCertificate;
+}
+function paintItems(){
+  const total=inPlay().length, done=inPlay().filter(i=>progress[i.id].step==='done').length;
+  $$("#items .item").forEach(b=>{const on=b.dataset.view===currentView, p=progress[b.dataset.view];b.classList.toggle('active',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(p)b.classList.toggle('na',p.step==='na');});
+  $$("[data-step]").forEach(el=>{const {step}=progress[el.dataset.step], s=stepById[step];el.textContent=stepName(step)+(s&&s.by?` · ${PARTY[s.by]}`:'');});
+  $$("[data-count]").forEach(el=>{const n=progress[el.dataset.count].files;el.textContent=n?n.toLocaleString():'';el.title=n?plural(n,'file'):'';});
+  $$("[data-dot]").forEach(el=>{el.className='sdot '+dotClass(el.dataset.dot);});
+  if($("#itemsBar")){$("#itemsBar").style.width=total?done/total*100+'%':0;$("#itemsDone").textContent=`${done} of ${plural(total,'item')} accepted`;}
+}
+
+/* ---- First page: state of the handover, workflow, the certificate to fill in, and the sample ---- */
 function paintStateLine(){
   const box=$("#stateLine");if(!box)return;
   const o=outstanding(), started=!!cert.contract;
-  const left=[o.blanks.length&&`${plural(o.blanks.length,'blank')} at the top`,o.undecided.length&&`${plural(o.undecided.length,'item')} not ticked`,o.missing.length&&`${plural(o.missing.length,'attachment')} incomplete`].filter(Boolean);
-  const [title,text]=!started?(canFill()?['New TCCC certificate','Fill in the blanks, starting with the contract number. It saves as you type.']:['No certificate yet','LTA has not created a certificate for this contract.'])
+  const left=[o.blanks.length&&`${plural(o.blanks.length,'blank')} at the top`,o.undecided.length&&`${plural(o.undecided.length,'item')} not ticked`,o.notAccepted.length&&`${plural(o.notAccepted.length,'item')} not accepted yet`].filter(Boolean);
+  const [title,text]=!started?(canFill()?['New TCCC certificate','Fill in the certificate below, starting with the contract number. It saves as you type.']:['No certificate yet','LTA has not created a certificate for this contract.'])
     :o.safety?['Not ready for handover',[`${plural(o.safety,'safety-related defect')} still open`,...left].join(', ')+'.']
     :left.length||o.safety===null?['In preparation',left.length?'Still to do: '+left.join(', ')+'.':'Loading defects.']:['Ready for signatures','Everything on the certificate is complete.'];
   box.className='state-line '+(started&&o.safety?'bad':started&&!left.length&&o.safety===0?'ok':'');
-  box.innerHTML=`<div><b>${title}</b><br>${esc(text)}</div>${started&&o.safety?'<button class="btn primary">Open Defect Module</button>':''}`;
-  const b=$("button",box);if(b)b.onclick=()=>go('b8');
+  box.innerHTML=`<div><b>${title}</b><br>${esc(text)}</div>${started&&o.safety?'<button class="btn primary">Open Defect Management</button>':''}`;
+  const b=$("button",box);if(b)b.onclick=()=>go('defects');
+}
+
+/* ---- Workflow: where each of the 14 items is, and who has it now ---- */
+function renderWorkflow(){
+  const box=$("#workflow");if(!box)return;
+  const dot=(s,state,label)=>`<td><span class="pt st-${s.id} ${state}" role="img" aria-label="${label}"></span></td>`;
+  const row=i=>{
+    const {step}=progress[i.id], now=STEPS.findIndex(s=>s.id===step), name=`<td><button><b>${i.code}</b> ${esc(i.name)}</button></td>`;
+    if(step==='na')return `<tr data-to="${i.id}">${name}<td colspan="${STEPS.length}" class="muted">Not applicable</td><td></td></tr>`;
+    return `<tr data-to="${i.id}">${name}${STEPS.map((s,n)=>n<now||step==='done'?dot(s,'past','Done'):n===now?dot(s,'now','Now here'):dot(s,'','To come')).join('')}<td>${PARTY[stepById[step].by]||'Done'}</td></tr>`;
+  };
+  box.innerHTML=`<div class="flow-head"><h2>Workflow</h2></div>
+    <div class="flow-body"><table class="track"><thead><tr><th>Item</th>${STEPS.map(s=>`<th title="${s.what}">${s.name}<small>${PARTY[s.by]||'&nbsp;'}</small></th>`).join('')}<th>With</th></tr></thead><tbody>${ITEMS.map(row).join('')}</tbody></table></div>`;
+  $$("[data-to]",box).forEach(r=>r.onclick=()=>go(r.dataset.to));
 }
 function renderCertificateBar(){
   const box=$("#certBar");if(!box)return;
-  const edit=canFill();
-  box.innerHTML=`${certificates.length?`<select id="certPick" aria-label="Certificate on screen">${cert.id?'':'<option value="">New certificate</option>'}${certificates.map(c=>`<option value="${c.id}" ${c.id===cert.id?'selected':''}>${esc(certificateName(c))}</option>`).join('')}</select>`:''}
-    ${edit?`<button class="btn ${certificates.length?'':'primary'}" id="certNew" ${cert.id?'':'hidden'}>New TCCC</button><button class="btn" id="certDelete" ${cert.id?'':'hidden'}>Delete</button><span class="save-note ${saveFailed?'bad':''}" role="status">${esc(saveNote)}</span>`:''}`;
-  const pick=$("#certPick",box);if(pick)pick.onchange=()=>openCertificate(pick.value);
-  if(edit){$("#certNew",box).onclick=newCertificate;$("#certDelete",box).onclick=removeCertificate;}
+  box.innerHTML=`<h2 style="margin:0;font-size:18px;flex:1">Certificate</h2>${canFill()?`<span class="save-note ${saveFailed?'bad':''}" role="status">${esc(saveNote)}</span><button class="btn" id="certDelete" ${cert.id?'':'hidden'}>Delete</button>`:''}${can('connect')?'<button class="btn" id="connectAll">Connect one folder for all items</button>':''}`;
+  const remove=$("#certDelete",box), all=$("#connectAll",box);
+  if(remove)remove.onclick=removeCertificate;
+  if(all)all.onclick=()=>openConnector('');
 }
 /* Draws the form for a certificate. `edit`: with blanks to fill in. `isSample`: the completed example. */
 function certificatePaper(c,{edit,isSample}){
@@ -1262,7 +1192,7 @@ function certificatePaper(c,{edit,isSample}){
       <table>
         <tr><td class="sec c" style="width:46px">B</td><td class="sec" colspan="4">The following documents are attached in this certificate</td></tr>
         <tr><th></th><th class="c">Document</th><th class="c" style="width:86px">Attached</th><th class="c" style="width:92px">Not Applicable</th><th class="c" style="width:230px">REMARKS</th></tr>
-        ${ITEMS.map((i,n)=>`<tr data-to="${i.id}"><td class="c">${n+1}</td><td><button>${esc(i.form)}</button></td><td class="c">${box(i.id,'yes',`${i.code} attached`)}</td><td class="c">${box(i.id,'no',`${i.code} not applicable`)}</td><td>${isSample?(sheetNo(c,i.id)?'Sheet '+sheetNo(c,i.id):''):`<span class="live"><span class="sdot" data-dot="${i.id}"></span><span data-label="${i.id}"></span></span>`}</td></tr>`).join('')}
+        ${ITEMS.map((i,n)=>`<tr data-to="${i.id}"><td class="c">${n+1}</td><td><button>${esc(i.form)}</button></td><td class="c">${box(i.id,'yes',`${i.code} attached`)}</td><td class="c">${box(i.id,'no',`${i.code} not applicable`)}</td><td>${isSample?(sheetNo(c,i.id)?'Sheet '+sheetNo(c,i.id):''):`<span class="live"><span class="sdot" data-dot="${i.id}"></span><span data-remark="${i.id}"></span></span>`}</td></tr>`).join('')}
       </table>
       <table>
         <tr><td class="sec c" colspan="2">C &nbsp; Recommendation and Acceptance</td></tr>
@@ -1274,7 +1204,7 @@ function certificatePaper(c,{edit,isSample}){
 let sampleOpen=false;
 const sampleBox=(title,html)=>`<details class="sample" ${sampleOpen?'open':''}><summary>Sample: ${esc(title)} <span>(contract ${esc(sample.contract)}, read-only)</span></summary><div>${html}</div></details>`;
 function renderOverview(){
-  $("#view-overview").innerHTML=`<div id="stateLine" class="state-line"></div><div id="certBar" class="cert-bar"></div>
+  $("#view-overview").innerHTML=`<div id="stateLine" class="state-line"></div><section id="workflow" class="flow" aria-label="Workflow"></section><div id="certBar" class="cert-bar"></div>
     ${certificatePaper(cert,{edit:canFill()})}
     ${sampleBox('see a completed certificate',`<p class="muted" style="margin:0 0 12px;font-size:14px">Click any document to see its sample sheet.</p>${certificatePaper(sample,{isSample:true})}`)}`;
   renderCertificateBar();
@@ -1285,17 +1215,77 @@ function renderOverview(){
   paintProgress();
 }
 
-/* ---- One item: heading and attachment sheet ---- */
+/* Returns to the first page, with the workflow in view. */
+const BACK='<button class="btn back" data-back><span aria-hidden="true">‹</span> Back to workflow</button>';
+$("#content").addEventListener('click',e=>{if(e.target.closest('[data-back]'))go('overview');});
+/* ---- Right pane: one item, with its workflow, connector and upload ---- */
 function renderItemHead(){
-  const box=$("#itemHead"), at=ITEMS.findIndex(i=>i.id===currentView), item=ITEMS[at];
+  const box=$("#itemHead"), item=itemById[currentView];
   box.hidden=!item;
   if(!item){box.innerHTML='';return;}
-  const p=progress[item.id], step=(to,text)=>to?`<button class="btn" data-step="${to.id}" title="${to.code} ${esc(to.name)}">${text}</button>`:'';
-  box.innerHTML=`<div class="ih"><div class="big">${item.code}</div>
-    <div class="mid"><h1>${esc(item.name)}</h1><div class="meter" style="margin-top:7px">${chipFor({ok:'ok',warn:'warn',bad:'bad',none:'muted',na:'muted'}[p.state],esc(p.label))}</div></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-step="overview">Certificate</button>${item.id==='b8'&&api?'<button class="btn" id="toFiles">Files</button>':''}${step(ITEMS[at-1],'‹ Previous')}${step(ITEMS[at+1],'Next ›')}</div></div>`;
-  $$("[data-step]",box).forEach(b=>b.onclick=()=>go(b.dataset.step));
-  const files=$("#toFiles",box);if(files)files.onclick=()=>$("#filesPanel").scrollIntoView({behavior:'smooth'});
+  const p=progress[item.id], c=cert.items[item.id], form=uploadForm(item);
+  box.innerHTML=`${BACK}<div class="ih"><div class="big">${item.code}</div>
+    <div class="mid"><h1>${esc(item.name)}</h1><p>${esc(p.detail)}</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${can('connect')?'<button class="btn" id="fpConnect">Connect external source</button>':''}${!can('add')?'':form?`<a class="btn primary" id="fpUpload" href="${esc(form)}" target="_blank" rel="noopener">Upload through FormSG</a>`:'<button class="btn primary" id="fpUpload">Upload files</button>'}</div></div>
+    ${c.attached==='no'?'':itemFlow(item,c,p)}
+    ${item.id==='b8'?`<div class="state-line ${defectSummary&&defectSummary.safetyOpen?'bad':''}"><div><b>Outstanding works are kept in Defect Management</b><br>${!defectSummary?'Loading defects.':defectSummary.total?`${defectSummary.open} of ${plural(defectSummary.total,'defect')} open, ${defectSummary.safetyOpen} safety related.`:'No defects yet. The sample defects are not counted.'}</div><button class="btn primary" id="openDefects">Open Defect Management</button></div>`:''}`;
+  const connect=$("#fpConnect",box), upload=$("button#fpUpload",box), defects=$("#openDefects",box);
+  if(connect)connect.onclick=()=>openConnector(item.id);
+  if(upload)upload.onclick=()=>openDocUpload(item.id);
+  if(defects)defects.onclick=()=>go('defects');
+  $$("[data-move]",box).forEach(b=>b.onclick=()=>makeMove(item,b.dataset.move));
+}
+function itemFlow(item,c,p){
+  const at=STEPS.findIndex(s=>s.id===p.step), step=STEPS[at], last=(c.log||[]).at(-1);
+  const moves=Certificate.movesFor(item.id,c,role()).sort((a,b)=>!!a.note-!!b.note);
+  return `<div class="item-flow"><div class="steps">${STEPS.map((s,n)=>`<div class="step st-${s.id} ${n<at||p.step==='done'?'past':n===at?'has':'next'}" ${n===at?'aria-current="step"':''}><span class="ball">${n<at||p.step==='done'?'✓':n+1}</span><b>${s.name}</b><small>${s.by?PARTY[s.by]:'Complete'}</small></div>`).join('')}</div>
+    <div class="flow-now"><p>${step.by?`<b>With ${PARTY[step.by]}.</b> ${step.what}.`:`<b>Accepted by the Operator</b>${last?' on '+longDate(last.at.slice(0,10)):''}.`}</p>
+      ${moves.length?`<div>${moves.map(m=>`<button class="btn ${m.note?'':'primary'}" data-move="${m.name}">${m.label}</button>`).join('')}</div>`:''}</div>
+    ${last&&last.note?`<p class="reason"><b>${esc(Certificate.MOVES[last.move].past)} by ${esc(last.by)}:</b> ${esc(last.note)}</p>`:''}</div>`;
+}
+async function makeMove(item,name){
+  const move=Certificate.MOVES[name], p=progress[item.id];
+  let note='';
+  if(move.from==='setup'&&(!cert.contract||!Certificate.isFilledIn(item.id,cert.items[item.id]))){
+    alert(!cert.contract?'Fill in the contract number on the certificate first.':item.id==='b9'?'Tick Attached and fill in the end date first.':'Tick Attached and fill in at least one row of the sheet first.');return;
+  }
+  if(move.note){note=await askReason(move.label);if(!note)return;}
+  if(name==='submit'&&p.rowsWithoutFiles&&!await askFirst(`${plural(p.rowsWithoutFiles,'row')} of the sheet ${p.rowsWithoutFiles===1?'has':'have'} no files. Submit anyway?`,'Submit'))return;
+  if(name==='release'){
+    const files=filesOf(item.id), linked=files.filter(f=>f.kind==='links').length, blocked=files.filter(f=>f.scan&&f.scan.result!=='passed').length;
+    const warn=[linked&&`${plural(linked,'file')} ${linked===1?'is':'are'} only linked from Drive. Save a copy first, or the Operator will not see ${linked===1?'it':'them'}.`,blocked&&`${plural(blocked,'file')} blocked by screening will not be released.`].filter(Boolean);
+    if(warn.length&&!await askFirst(warn.join(' ')+' Release the rest?','Release'))return;
+  }
+  try{
+    await saveNow();
+    if(saveFailed)throw new Error('The certificate has changes that could not be saved. Go back to it and fix them first.');
+    const {item:moved}=await callApi('POST',`certificates/${cert.id}/move`,{item:item.id,move:name,note});
+    Object.assign(cert.items[item.id],{step:moved.step,log:moved.log});
+    certificates=certificates.map(c=>c.id===cert.id?structuredClone(cert):c);
+    toast(`${item.code}: ${move.past.toLowerCase()}.`);
+    await refreshFiles();
+    renderSheet();
+  }catch(e){alert(e.message);}
+}
+function askReason(title){
+  return new Promise(answer=>{
+    const m=defModal({title,width:480,body:'<div class="dfield"><label for="moveNote">What needs to change?</label><textarea id="moveNote" rows="4" style="font:inherit;border:1px solid var(--line);border-radius:8px;padding:9px"></textarea></div>',footer:`<button class="btn" data-close>Cancel</button><button class="btn primary" id="moveGo">${title}</button>`});
+    const text=$("#moveNote",m.el);
+    text.focus();
+    m.el.addEventListener('click',e=>{
+      if(e.target.id==='moveGo'){if(text.value.trim()){m.close();answer(text.value.trim());}else text.focus();}
+      else if(!document.contains(m.el))answer('');
+    });
+  });
+}
+/* The FormSG link of a section, once one is set in config.js. Contract and item are filled in when their field IDs are set. */
+function uploadForm(item){
+  const link=CONFIG.uploadForms[item.id];
+  if(!link)return '';
+  const url=new URL(link), {contract,item:itemField}=CONFIG.uploadFormFields;
+  if(contract)url.searchParams.set(contract,cert.contract);
+  if(itemField)url.searchParams.set(itemField,`${item.code} ${item.name}`);
+  return url.href;
 }
 const BLANK_ROWS=5; // As on the paper form.
 let lineFilter=null; // Row of the sheet whose files are listed, or null for all.
@@ -1313,22 +1303,19 @@ function sheetPaper(item,c,{edit,isSample}){
     </table></div>`;
 }
 function renderSheet(){
-  const box=$("#itemSheet"), item=itemById[currentView];
-  box.hidden=!item;
-  if(!item){box.innerHTML='';return;}
-  const edit=canFill(), {attached}=cert.items[item.id];
+  const box=$("#itemSheet"), below=$("#itemSample"), item=itemById[currentView];
+  box.hidden=below.hidden=!item;
+  if(!item){box.innerHTML=below.innerHTML='';return;}
+  const edit=canFill(), {attached,log=[]}=cert.items[item.id];
   const choose=(value,text)=>`<button data-tick="${item.id}:${value}" aria-pressed="${attached===value}">${text}</button>`;
-  const html=`${edit?`<div class="cert-bar"><span class="choice" role="group" aria-label="${item.code} on the certificate">${choose('yes','Attached')}${choose('no','Not Applicable')}</span><span class="save-note ${saveFailed?'bad':''}" role="status">${esc(saveNote)}</span></div>`:''}
+  box.innerHTML=`${edit?`<div class="cert-bar"><span class="choice" role="group" aria-label="${item.code} on the certificate">${choose('yes','Attached')}${choose('no','Not Applicable')}</span><span class="save-note ${saveFailed?'bad':''}" role="status">${esc(saveNote)}</span></div>`:''}
     ${sheetPaper(item,cert,{edit})}
-    ${edit&&attached!=='no'?'<button class="btn sm" id="addRow" style="margin-top:10px">Add a row</button>':''}
+    ${edit&&attached!=='no'?'<button class="btn sm" id="addRow" style="margin-top:10px">Add a row</button>':''}`;
+  below.innerHTML=`${log.length?`<details class="past-moves"><summary>History (${log.length})</summary><ul>${log.toReversed().map(l=>`<li><b>${esc(Certificate.MOVES[l.move].past)}</b> by ${esc(l.by)}, ${new Date(l.at).toLocaleString('en-SG',{dateStyle:'medium',timeStyle:'short'})}${l.note?`<br>${esc(l.note)}`:''}</li>`).join('')}</ul></details>`:''}
     ${sampleBox(`${item.code} filled in`,sheetPaper(item,sample,{isSample:true}))}`;
-  // The defect module fills the B8 tab, so its sheet stays folded above it.
-  box.innerHTML=item.id==='b8'?`<details class="b8-sheet" ${sampleOpen||sheetOpen?'open':''}><summary>Attachment sheet for the certificate, and sample</summary><div>${html}</div></details>`:html;
-  const fold=$(".b8-sheet",box);if(fold)fold.ontoggle=()=>{sheetOpen=fold.open;};
-  const add=$("#addRow",box);if(add)add.onclick=()=>{extraRows++;renderSheet();const rows=$$("#itemSheet [data-f$='.text']");rows.at(-1).focus();};
+  const add=$("#addRow",box);if(add)add.onclick=()=>{extraRows++;renderSheet();$$("#itemSheet [data-f$='.text']").at(-1).focus();};
   paintSheet();
 }
-let sheetOpen=false;
 /* Updates the counts without redrawing, so typing is not interrupted. */
 function paintSheet(){
   const item=itemById[currentView], {rows}=cert.items[item.id], {counts}=progress[item.id];
@@ -1347,11 +1334,11 @@ function renderAcceptance(){
   const o=outstanding(), codes=list=>list.map(i=>i.code).join(', ');
   const conditions=[
     ['The certificate is filled in',!o.blanks.length&&!o.undecided.length,o.blanks.length?'Blank: '+o.blanks.join(', '):codes(o.undecided)+' not ticked','overview'],
-    ['Every attachment has its files',!!cert.contract&&!o.missing.length,o.missing.length?codes(o.missing)+' incomplete':'Not started',o.missing[0]?o.missing[0].id:'overview'],
-    ['No safety-related defects open',o.safety===0,o.safety===null?'Loading':`${o.safety} open`,'b8']
+    ['The Operator has accepted every item',!!cert.contract&&!o.undecided.length&&!o.notAccepted.length,o.notAccepted.length?codes(o.notAccepted)+' not accepted':'Not started',o.notAccepted[0]?o.notAccepted[0].id:'overview'],
+    ['No safety-related defects open',o.safety===0,o.safety===null?'Loading':`${o.safety} open`,'defects']
   ];
   const ready=conditions.every(c=>c[1]);
-  $("#view-acceptance").innerHTML=`<div class="page-head"><div><h1>Acceptance and signatures</h1><p>Section C of the certificate. Signing opens when all three conditions are met.</p></div><button class="btn" data-to="overview">Certificate</button></div>
+  $("#view-acceptance").innerHTML=`${BACK}<div class="page-head"><div><h1>Acceptance and signatures</h1><p>Section C of the certificate. Signing opens when all three conditions are met.</p></div></div>
     <div class="paper" style="margin-bottom:18px"><table><tr><td class="sec" colspan="2">Conditions for handover</td></tr>${conditions.map(([t,ok,note,to])=>`<tr data-to="${to}"><td><button>${t}</button></td><td style="width:300px">${chipFor(ok?'ok':'bad',esc(ok?'Met':note))}</td></tr>`).join('')}</table></div>
     <div class="paper"><table><tr><td class="sec" colspan="4">Recommendation and Acceptance</td></tr><tr><th>Party</th><th>Position</th><th>Name and designation</th><th>Signature</th></tr>
       ${Certificate.FORM.signatures.map((s,n)=>`<tr><td>${s.side}</td><td>${s.position}</td><td>${esc([cert.signatures[n].name,cert.signatures[n].designation].filter(Boolean).join(', '))}</td><td class="muted">${ready?'Waiting for signature':'Not open yet'}</td></tr>`).join('')}</table></div>
@@ -1359,7 +1346,7 @@ function renderAcceptance(){
   $("#view-acceptance").onclick=e=>{const t=e.target.closest('[data-to]');if(t)go(t.dataset.to);};
 }
 
-/* ---- B8: the original Rectify defect module, running in its own frame ---- */
+/* ---- Defect Management: the original Rectify defect module, running in its own frame ---- */
 let defectFrame=null;
 function loadDefectModule(){
   defectFrame=document.createElement('iframe');
@@ -1376,13 +1363,13 @@ window.addEventListener('message',e=>{
   else if(m.type==='role')setRole(m.role,true);
   else if(m.type==='save'&&window.saveFile)window.saveFile(m.name,m.blob);
 });
-function sendRegister(file,discipline){go('b8');toDefects({type:'register',file,discipline});}
+function sendRegister(file,discipline){go('defects');toDefects({type:'register',file,discipline});}
 
 async function refreshFiles(){
-  if(api){
-    try{const [d,l]=await Promise.all([callApi('GET','documents'),callApi('GET','links')]);filed={documents:d.documents,links:l.links};}
-    catch(e){filed={documents:[],links:[],error:e.message};}
-  }
+  try{
+    const [d,l,s]=await Promise.all([callApi('GET','documents'),callApi('GET','links'),can('browse')?callApi('GET','sources'):{sources:[]}]);
+    filed={documents:d.documents,links:l.links,sources:s.sources};
+  }catch(e){filed={documents:[],links:[],sources:[],error:e.message};}
   paintProgress();
   loadStoredDocs();
 }
@@ -1395,19 +1382,38 @@ function toast(text){
 let fileQuery='', fileLimit=50;
 function renderFilesPanel(){
   const box=$("#filesPanel"), item=itemById[currentView], all=currentView==='documents';
-  box.hidden=!(all||(item&&api));
+  box.hidden=!all&&!item;
   if(box.hidden){box.innerHTML='';return;}
   if(!all)fileQuery='';
   fileLimit=50;
-  box.innerHTML=`<div class="card" style="margin-top:16px"><div class="ch" style="flex-wrap:wrap;gap:9px"><h3>${all?'Files in every item':'Files'}</h3>
-    <div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center"><input id="fpSearch" class="fsearch" type="search" aria-label="Search files" placeholder="Search files" value="${esc(fileQuery)}" style="padding-left:12px;width:180px" ${api?'':'hidden'}>${api&&can('connect')?'<button class="btn sm" id="fpConnect">Connect external source</button>':''}${can('add')?'<button class="btn sm primary" id="fpUpload">Upload file</button>':''}</div></div>
+  box.innerHTML=`<div class="card drop" style="margin-top:20px"><div class="ch" style="flex-wrap:wrap;gap:9px"><h3>${all?'Files in every item':`Files for ${item.code}`}</h3>
+      <input id="fpSearch" class="fsearch" type="search" aria-label="Search files" placeholder="Search files" value="${esc(fileQuery)}" style="padding-left:12px;width:180px"></div>
+    <div id="itemSources"></div>
     <div id="docStoreList"><div class="cb"><span class="muted">Loading…</span></div></div>
-    ${api?'<p class="muted" style="font-size:12.5px;margin:0;padding:10px 16px;border-top:1px solid var(--line-2)">Files are checked before anyone can view or download them. This demo checks only file type, macros and a test signature. It is not a malware scan.</p>':''}</div>`;
-  const connect=$("#fpConnect",box), upload=$("#fpUpload",box);
-  if(connect)connect.onclick=()=>openConnector(item?item.id:'');
-  if(upload)upload.onclick=()=>openDocUpload(item?item.id:'');
+    <p class="muted" style="font-size:12.5px;margin:0;padding:10px 16px;border-top:1px solid var(--line-2)">Files are checked before anyone can view or download them. This demo checks only file type, macros and a test signature. It is not a malware scan.</p></div>`;
   $("#fpSearch",box).oninput=e=>{fileQuery=e.target.value;fileLimit=50;loadStoredDocs();};
+  const drop=$(".drop",box);
+  if(item&&can('add')&&!uploadForm(item)){ // Files can also be dropped on the list.
+    drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
+    drop.ondragleave=()=>drop.classList.remove('over');
+    drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(hasContract())uploadFiles([...e.dataTransfer.files],item.id);};
+  }
   loadStoredDocs();
+}
+/* Folders connected to this item only. */
+function listSources(){
+  const box=$("#itemSources"), item=itemById[currentView];if(!box)return;
+  const mine=item?filed.sources.filter(s=>s.contract===cert.contract&&s.section===item.id):[];
+  box.innerHTML=mine.length?`<div class="links-in">${mine.map(s=>`<div><span>${chipFor('info','Google Drive')} <b>${esc(s.name)}</b></span><button class="btn sm" data-open-source="${s.id}">Open folder</button>${api.drive.mode==='embed'?'':`<button class="btn sm" data-read="${s.id}">Check for new files</button>`}${s.manageable?`<button class="btn sm" data-off="${s.id}">Disconnect</button>`:''}</div>`).join('')}</div>`:'';
+  const by=id=>mine.find(s=>s.id===id);
+  $$("[data-open-source]",box).forEach(b=>b.onclick=()=>openDriveImport(item.id,by(b.dataset.openSource)));
+  $$("[data-read]",box).forEach(b=>b.onclick=()=>sortSource(by(b.dataset.read)));
+  $$("[data-off]",box).forEach(b=>b.onclick=()=>disconnect(by(b.dataset.off)));
+}
+async function disconnect(source){
+  if(!await askFirst('Disconnect this folder? Saved copies stay in Rectify. Files that are only linked disappear from their items.'))return false;
+  try{await callApi('DELETE','sources/'+source.id);await refreshFiles();}catch(e){alert(e.message);}
+  return true;
 }
 function listFiles(box){
   const all=currentView==='documents', q=fileQuery.trim().toLowerCase();
@@ -1416,7 +1422,7 @@ function listFiles(box){
   const row=item&&lineFilter!==null&&cert.items[item.id].rows[lineFilter];
   const mine=row?lineFiles(item.id,row.text,here):here;
   const found=mine.filter(f=>!q||`${f.title} ${f.location}`.toLowerCase().includes(q));
-  if(!found.length){box.innerHTML=`<div class="cb"><span class="muted">${mine.length?'No files match your search.':here.length?'No files match this row yet.':role()==='operator'?'LTA has not released any files to you yet.':'No files yet. Connect an external source or upload one.'}</span></div>`;return;}
+  if(!found.length){box.innerHTML=`<div class="cb"><span class="muted">${mine.length?'No files match your search.':here.length?'No files match this row yet.':role()==='operator'?'LTA has not released any files to you yet.':'No files yet. Connect an external source, upload files, or drop them here.'}</span></div>`;return;}
   const buttons=f=>{
     if(f.kind==='links')return `<button class="btn sm" data-act="view">View</button>${can('add')?'<button class="btn sm" data-act="save" title="Screen the file and keep a copy in Rectify">Save a copy</button>':''}`;
     if(f.scan.result!=='passed')return '';
@@ -1454,7 +1460,7 @@ function listFiles(box){
 
 /* ---- Sort a connected folder into the TCCC items ---- */
 async function sortSource(source){
-  const m=defModal({title:'Sort “'+esc(source.name)+'” into TCCC items',width:900,body:'<div id="soBody"></div>',footer:'<div id="soFoot" style="display:flex;gap:9px;width:100%;align-items:center"></div>'});
+  const m=defModal({title:source.section?`Add files from “${esc(source.name)}” to ${itemById[source.section].code}`:`Sort “${esc(source.name)}” into TCCC items`,width:900,body:'<div id="soBody"></div>',footer:'<div id="soFoot" style="display:flex;gap:9px;width:100%;align-items:center"></div>'});
   const body=$("#soBody",m.el), foot=$("#soFoot",m.el), files=[], problems=[];
   let folders=0, skipped=0, stopped=false;
   const queue=[{id:'',path:[]}];
@@ -1471,7 +1477,7 @@ async function sortSource(source){
       for(const i of items){
         if(i.folder)queue.push({id:i.id,path:[...path,i.name]});
         else if(Sorter.isJunk(i.name))skipped++;
-        else{const s=Sorter.sortFile(i.name,path);files.push({id:i.id,name:i.name,path:path.join(' / '),item:i.filed||s.item,why:i.filed?'already filed':s.why});}
+        else{const s=source.section?{item:source.section,why:'folder connected to '+itemById[source.section].code}:Sorter.sortFile(i.name,path);files.push({id:i.id,name:i.name,path:path.join(' / '),item:i.filed||s.item,why:i.filed?'already filed':s.why});}
       }
       folders++;
     }catch(e){problems.push(`${path.join(' / ')||source.name}: ${e.message}`);}
@@ -1492,7 +1498,7 @@ async function sortSource(source){
           ${[...byFolder].slice(0,60).map(([path,list])=>`<div class="sort-r" style="background:var(--surface-2)"><div><b>${esc(path||source.name)}</b> <span class="muted">${list.length} file${list.length===1?'':'s'}</span></div><select data-folder="${esc(path)}" data-from="${g.id}" aria-label="Item for all files in ${esc(path||source.name)}">${itemOptions(g.id,g.id?'Leave out':'Move all to…')}</select></div>
             ${list.slice(0,8).map(f=>`<div class="sort-r"><div style="padding-left:14px">${esc(f.name)}<div class="muted" style="font-size:12.5px">${esc(f.why)}</div></div><select data-one="${f.id}" aria-label="Item for ${esc(f.name)}">${itemOptions(f.item,'Leave out')}</select></div>`).join('')}${list.length>8?`<div class="sort-r muted"><div style="padding-left:14px">and ${list.length-8} more in this folder</div></div>`:''}`).join('')}
           ${byFolder.size>60?`<div class="sort-r muted"><div>and ${byFolder.size-60} more folders</div></div>`:''}</details>`;}).join('')}`;
-    foot.innerHTML=`<span class="muted" style="flex:1;font-size:13px">${files.length-placed?`${files.length-placed} without an item will be left out.`:''}</span><button class="btn" data-close>Cancel</button><button class="btn primary" id="soGo" ${placed?'':'disabled'}>Add ${placed.toLocaleString()} files to their items</button>`;
+    foot.innerHTML=`<span class="muted" style="flex:1;font-size:13px">${files.length-placed?`${files.length-placed} without an item will be left out.`:''}</span><button class="btn" data-close>Cancel</button><button class="btn primary" id="soGo" ${placed?'':'disabled'}>Add ${plural(placed,'file')}</button>`;
     $$("details",body).forEach(d=>d.ontoggle=()=>d.open?open.add(d.dataset.g):open.delete(d.dataset.g));
     const place=(list,to)=>{list.forEach(f=>{f.item=to||null;f.why='chosen by you';});const top=body.closest('.dm-body').scrollTop;review();body.closest('.dm-body').scrollTop=top;};
     $$("[data-folder]",body).forEach(s=>s.onchange=()=>place(files.filter(f=>f.path===s.dataset.folder&&(f.item||'')===s.dataset.from),s.value));
@@ -1504,9 +1510,9 @@ async function sortSource(source){
         for(let i=0;i<links.length;i+=1000)await callApi('POST',`sources/${source.id}/links`,{links:links.slice(i,i+1000)});
         m.close();await refreshFiles();
         const used=new Set(links.map(l=>l.section));
-        $$(".nav-item").forEach(n=>{if(used.has(n.dataset.view)){n.classList.add('flash');setTimeout(()=>n.classList.remove('flash'),6000);}});
-        toast(`${links.length.toLocaleString()} files added to ${used.size} TCCC item${used.size===1?'':'s'}.`);
+        toast(`${plural(links.length,'file')} added to ${plural(used.size,'item')}.`);
         go(currentView==='documents'||itemById[currentView]?currentView:'overview');
+        $$("#items .item").forEach(n=>{if(used.has(n.dataset.view)){n.classList.add('flash');setTimeout(()=>n.classList.remove('flash'),6000);}});
       }catch(err){alert('Could not add the files: '+err.message);review();}
     };
   };
@@ -1514,15 +1520,22 @@ async function sortSource(source){
 }
 
 /* ---------------- Document ingest integrations (entry points) ---------------- */
-const FORMSG_URL='';
-// Set once the Rectify server answers. Stays null on static hosting.
+// The signed-in demo account and how Drive is reached. Set at start.
 let api=null;
 const DRIVE_MODES={
   'service-account':'Drive API with a Rectify service account, read-only',
   'api-key':'Drive API, link-shared items only, read-only',
+  'claude':'Your own Google Drive connection in Claude, read-only',
+  'embed':'Shared folders shown in Google’s own folder view',
   'link':'Link-shared folders, read-only (demo mode, no Google credentials)'
 };
 // Mirrors the server's rules so people only see buttons that work. The server decides.
+const DRIVE_HELP={
+  link:'Works when the owner has shared it as “Anyone with the link”. Folders shared only with named people need a Rectify service account.',
+  'api-key':'Works when the owner has shared it as “Anyone with the link”. Folders shared only with named people need a Rectify service account.',
+  claude:'Opens with your own Google Drive connection in Claude, so any folder shared with you works. Files over 10 MB need the server version.',
+  embed:'On this website Rectify can show the folder, but cannot list, sort or check its files. That needs the Rectify server.'
+};
 const ROLE_CAN={connect:['lta','admin','contractor'],browse:['lta','admin','contractor'],add:['lta','admin','contractor'],release:['lta'],certificate:['lta','admin'],loadDefects:['operator','admin']};
 const can=action=>ROLE_CAN[action].includes(role());
 
@@ -1542,13 +1555,11 @@ async function signIn(roleId){api=await callApi('POST','session',{role:roleId});
 
 const fileKind=f=>f.folder?'Folder':(f.name.match(/\.([a-z0-9]{2,5})$/i)||[,'File'])[1].toUpperCase();
 
-function openDriveImport(section){
-  if(api&&!hasContract())return;
-  if(!api){
-    defModal({title:'Import from Google Drive',width:520,body:`<p style="font-size:13px;margin:0">Google Drive import needs the Rectify server. This copy is running as a static page, so start it with <code>npm start</code> or open the AIrBASE deployment.</p>`,footer:`<button class="btn" data-close>Close</button>`});
-    return;
-  }
-  const m=defModal({title:'Google Drive',width:780,body:'<div id="drBody"></div>',footer:'<div id="drFoot" style="display:flex;gap:9px;width:100%;align-items:center;justify-content:flex-end"></div>'});
+// `section`: connect to that item only. `opened`: go straight to a folder that is already connected.
+function openDriveImport(section,opened){
+  if(!hasContract())return;
+  const embed=api.drive.mode==='embed', place=section?`${itemById[section].code} ${itemById[section].name}`:'all items';
+  const m=defModal({title:`Google Drive for ${esc(place)}`,width:780,body:'<div id="drBody"></div>',footer:'<div id="drFoot" style="display:flex;gap:9px;width:100%;align-items:center;justify-content:flex-end"></div>'});
   const body=$("#drBody",m.el), foot=$("#drFoot",m.el);
   const errorBox=e=>`<div class="flag" role="alert" style="margin-bottom:12px;color:var(--bad)">⚠ <span>${esc(e.message)}</span></div>`;
   const loading=text=>{body.innerHTML=`<p class="muted" role="status" style="padding:24px;text-align:center">${esc(text)}</p>`;foot.innerHTML='';};
@@ -1556,43 +1567,45 @@ function openDriveImport(section){
   async function showSources(error){
     loading('Loading shared folders…');
     let sources;
-    try{({sources}=await callApi('GET','sources'));sources=sources.filter(s=>s.contract===cert.contract);}
+    try{({sources}=await callApi('GET','sources'));sources=sources.filter(s=>s.contract===cert.contract&&(s.section||'')===section);}
     catch(e){body.innerHTML=errorBox(e);return;}
     const account=api.drive.accountEmail;
     const connectForm=can('connect')?`
       <form id="drConnect" style="margin-bottom:16px">
         <div class="dfield"><label for="drLink">Google Drive link shared with us</label>
         <input id="drLink" type="url" required placeholder="https://drive.google.com/drive/folders/…" style="width:100%"></div>
-        <div style="display:flex;gap:9px;align-items:flex-end">
-          <div class="dfield" style="flex:1;margin:0"><label for="drContract">Contract</label><input id="drContract" value="${esc(cert.contract)}" readonly></div>
-          <button class="btn primary">Connect</button>
-        </div>
-        <p class="muted" style="font-size:12px;margin:8px 0 0">${account?`Ask the owner to share the folder with <b>${esc(account)}</b> as Viewer.`:'Works when the owner has shared it as “Anyone with the link”. Folders shared only with named people need a Rectify service account.'}</p>
+        ${embed?'<div class="dfield"><label for="drName">Name to show for it</label><input id="drName" required placeholder="For example, O&amp;M manuals from the contractor"></div>':''}
+        <button class="btn primary">Connect to ${esc(place)}</button>
+        <p class="muted" style="font-size:12.5px;margin:9px 0 0">${account?`Ask the owner to share the folder with <b>${esc(account)}</b> as Viewer.`:DRIVE_HELP[api.drive.mode]}</p>
       </form>`:'';
     body.innerHTML=(error?errorBox(error):'')+connectForm+`<h3 style="font-size:13px;margin:0 0 6px">Connected folders</h3>`+
       (sources.length?`<div class="tbl-wrap"><table class="tbl"><tbody>${sources.map(s=>`<tr>
         <td><b>${esc(s.name)}</b><div class="muted" style="font-size:11.5px">Contract ${esc(s.contract)} · connected by ${esc(s.connectedBy)}</div></td>
-        <td style="text-align:right;white-space:nowrap"><button class="btn sm primary" data-sort="${s.id}">Sort into TCCC items</button> <button class="btn sm" data-open="${s.id}">Browse</button> ${s.manageable?`<button class="btn sm" data-disconnect="${s.id}">Disconnect</button>`:''}</td></tr>`).join('')}</tbody></table></div>`
+        <td style="text-align:right;white-space:nowrap">${embed?'':`<button class="btn sm primary" data-sort="${s.id}">${section?'Add its files':'Sort into TCCC items'}</button>`} <button class="btn sm" data-open="${s.id}">Open</button> ${s.manageable?`<button class="btn sm" data-disconnect="${s.id}">Disconnect</button>`:''}</td></tr>`).join('')}</tbody></table></div>`
       :`<p class="muted" style="font-size:13px">None yet. Paste a link above.</p>`);
     foot.innerHTML='<button class="btn" data-close>Close</button>';
     const form=$("#drConnect",body);
     if(form)form.onsubmit=async e=>{
       e.preventDefault();
-      const link=$("#drLink",form).value, contract=$("#drContract",form).value;
+      const link=$("#drLink",form).value, name=embed?$("#drName",form).value:undefined;
       loading('Connecting to Google Drive…');
-      try{const {source}=await callApi('POST','sources',{link,contract});m.close();sortSource(source);}
+      try{const {source}=await callApi('POST','sources',{link,name,section,contract:cert.contract});refreshFiles();if(embed)showFolder(source,[]);else{m.close();sortSource(source);}}
       catch(err){await showSources(err);const field=$("#drLink",body);if(field)field.value=link;}
     };
     $$("[data-sort]",body).forEach(b=>b.onclick=()=>{m.close();sortSource(sources.find(s=>s.id===b.dataset.sort));});
     $$("[data-open]",body).forEach(b=>b.onclick=()=>showFolder(sources.find(s=>s.id===b.dataset.open),[]));
-    $$("[data-disconnect]",body).forEach(b=>b.onclick=async()=>{
-      if(!await askFirst('Disconnect this folder? Saved copies stay in Rectify. Files that are only linked disappear from their items.'))return;
-      try{await callApi('DELETE','sources/'+b.dataset.disconnect);refreshFiles();showSources();}catch(err){showSources(err);}
-    });
+    $$("[data-disconnect]",body).forEach(b=>b.onclick=async()=>{if(await disconnect(sources.find(s=>s.id===b.dataset.disconnect)))showSources();});
   }
 
   // trail holds the folders opened below the source, outermost first.
   async function showFolder(source,trail,notice=''){
+    if(embed){
+      const view=source.mimeType?`https://drive.google.com/embeddedfolderview?id=${source.driveId}#list`:`https://drive.google.com/file/d/${source.driveId}/preview`;
+      body.innerHTML=`<p style="margin:0 0 10px"><b>${esc(source.name)}</b></p><iframe src="${view}" title="${esc(source.name)}" style="width:100%;height:52vh;border:1px solid var(--line);border-radius:10px"></iframe><p class="muted" style="font-size:12.5px;margin:9px 0 0">Shown by Google. Files open in Google Drive and are not screened by Rectify.</p>`;
+      foot.innerHTML='<button class="btn" id="drBack">Connected folders</button><button class="btn" data-close>Close</button>';
+      $("#drBack",foot).onclick=()=>showSources();
+      return;
+    }
     loading('Reading the folder from Google Drive…');
     const current=trail.at(-1);
     let items;
@@ -1629,15 +1642,7 @@ function openDriveImport(section){
       showFolder(source,trail,`<div class="flag" role="status" style="margin-bottom:12px${failed.length?'':';background:var(--ok-bg);border-color:var(--ok);color:var(--ok)'}">${failed.length?'⚠':'✓'} <span><b>${parts.join(', ')}.</b>${failed.map(f=>'<br>'+esc(f)).join('')}</span></div>`);
     };
   }
-  showSources();
-}
-
-function openFormSG(){
-  const configured=!!FORMSG_URL;
-  defModal({title:'Submit internal documents via FormSG (WOG)',width:560,body:`
-    <p class="muted" style="font-size:13px;margin:0 0 12px">Internal LTA documents are submitted from your WOG laptop through a FormSG form — the WOG-approved channel — and flow into Rectify automatically.</p>
-    ${configured?`<a class="btn primary" href="${esc(FORMSG_URL)}" target="_blank" rel="noopener">Open the FormSG form</a>`:`<div class="flag">⚙ <span><b>Not configured yet.</b> Create a Storage-mode FormSG form (contract number, category, file upload), point its webhook at the Rectify API's <code>/api/formsg/webhook</code>, and set the form URL here plus <code>FORMSG_SECRET_KEY</code> in the backend. Submissions are decrypted server-side and stored to object storage — see <code>ARCHITECTURE.md</code>.</span></div>`}
-  `,footer:`<button class="btn" data-close>Close</button>`});
+  if(opened)showFolder(opened,[]);else showSources();
 }
 
 /* ---------------- Viewer: shows a file inside Rectify, without a download ---------------- */
@@ -1699,13 +1704,13 @@ function viewSheet(body,data){
 const CONNECTORS=[
   {id:'drive',name:'Google Drive',live:true},
   {id:'sharepoint',name:'SharePoint / OneDrive',needs:'IT registers Rectify in LTA’s Microsoft 365 and grants it the one project site (Sites.Selected permission). Each party then keeps files in its own folder on that site.'},
-  {id:'formsg',name:'FormSG',needs:'You create a FormSG form with the contract number, TCCC item and attachments. Submissions arrive in Rectify by webhook. Limit: 20 MB for each submission.'},
+  {id:'formsg',name:'FormSG',needs:'You create a FormSG form for this item and put its link in config.js. The Upload button then opens the form. IT sets up the webhook that brings the answers into Rectify.'},
   {id:'cft',name:'Cloud File Transfer',needs:'IT onboards Rectify to GovTech’s Cloud File Transfer, which screens each file and passes it between the contractor’s system and Rectify.'},
   {id:'emerge',name:'Emerge',only:'b8'}
 ];
 function openConnector(section){
   const list=CONNECTORS.filter(c=>!c.only||c.only===section);
-  const m=defModal({title:'Connect a source',width:560,body:`<div style="display:grid;gap:8px">${list.map(c=>`<button class="btn" data-connector="${c.id}" style="justify-content:space-between;height:44px"><span>${esc(c.name)}</span>${c.live?chipFor('ok','Ready'):c.id==='emerge'?chipFor('warn','Sample data'):chipFor('muted','Needs set-up')}</button>`).join('')}</div><p id="cnNeeds" class="muted" role="status" style="font-size:13px;margin:12px 0 0"></p>`,footer:'<button class="btn" data-close>Close</button>'});
+  const m=defModal({title:`Connect a source for ${section?`${itemById[section].code} ${esc(itemById[section].name)}`:'all items'}`,width:560,body:`<div style="display:grid;gap:8px">${list.map(c=>`<button class="btn" data-connector="${c.id}" style="justify-content:space-between;height:44px"><span>${esc(c.name)}</span>${c.live?chipFor('ok','Ready'):c.id==='emerge'?chipFor('warn','Sample data'):chipFor('muted','Needs set-up')}</button>`).join('')}</div><p id="cnNeeds" class="muted" role="status" style="font-size:13px;margin:12px 0 0"></p>`,footer:'<button class="btn" data-close>Close</button>'});
   $$("[data-connector]",m.el).forEach(b=>b.onclick=()=>{
     const c=list.find(x=>x.id===b.dataset.connector);
     if(c.id==='drive'){m.close();openDriveImport(section);}
@@ -1740,59 +1745,43 @@ function openEmerge(){
   $$("[data-em]",m.el).forEach(b=>b.onclick=()=>{m.close();sendRegister(emergeRegister(b.dataset.em),b.dataset.em);});
 }
 
-/* ---------------- Live document storage (Supabase Storage — S3-compatible) ---------------- */
+/* ---------------- Uploads ---------------- */
 function fmtSize(n){n=+n||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';}
-async function loadStoredDocs(){
-  const box=$("#docStoreList");if(!box)return;
-  if(api)return listFiles(box);
-  if(!sb){box.innerHTML='<div class="cb"><span class="muted">Connect the database to use live document storage (works on the hosted site).</span></div>';return;}
-  try{
-    const {data,error}=await sb.from('documents_meta').select('*').order('created_at',{ascending:false}).limit(50);
-    if(error)throw error;
-    if(!data||!data.length){box.innerHTML='<div class="cb"><span class="muted">No documents uploaded yet. Use “Upload document” to store a file in the bucket.</span></div>';return;}
-    box.innerHTML=`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Document</th><th>Contract</th><th>Category</th><th>Size</th><th>Source</th><th></th></tr></thead><tbody>${data.map(d=>`<tr><td><b>${esc(d.title||'')}</b></td><td><span class="ref">${esc(d.contract||'')}</span></td><td>${esc(d.category||'')}</td><td>${fmtSize(d.size_bytes)}</td><td>${esc(d.source||'')}</td><td><button class="btn sm" onclick="downloadStoredDoc('${esc(d.path).replace(/'/g,"\\'")}')">Download</button></td></tr>`).join('')}</tbody></table></div>`;
-  }catch(e){box.innerHTML='<div class="cb"><span class="muted">Could not load documents: '+esc(e.message||String(e))+'</span></div>';}
+function loadStoredDocs(){
+  const box=$("#docStoreList");
+  if(box){listSources();listFiles(box);}
 }
-async function downloadStoredDoc(path){
-  if(!sb)return;
-  try{const {data,error}=await sb.storage.from('documents').createSignedUrl(path,300);if(error)throw error;window.open(data.signedUrl,'_blank','noopener');}
-  catch(e){alert('Could not get a download link: '+(e.message||e));}
+async function uploadFiles(files,section){
+  const failed=[];
+  for(const [n,file] of files.entries()){
+    toast(`Uploading ${n+1} of ${files.length}: ${file.name}`);
+    try{await callApi('POST','documents?'+new URLSearchParams({contract:cert.contract,section,title:file.name}),file);}
+    catch(e){failed.push(`${file.name}: ${e.message}`);}
+  }
+  await refreshFiles();
+  toast(`${plural(files.length-failed.length,'file')} added to ${itemById[section].code}.`);
+  if(failed.length)alert('Not uploaded. '+failed.join(' '));
 }
 function openDocUpload(section){
-  if(!sb&&!api){alert('Live storage needs the database connection — it works on the hosted site, not the artifact preview.');return;}
   if(!hasContract())return;
-  const m=defModal({title:'Upload a document',width:520,body:`
-    <div class="dfield"><label>Contract</label><input id="duContract" value="${esc(cert.contract)}" readonly></div>
-    <div class="dfield"><label>TCCC item</label><select id="duCat">${itemOptions(section)}</select></div>
-    <div class="dfield"><label>File</label><input type="file" id="duFile"></div>
-    <p class="muted" style="font-size:12px;margin:0">${api?'Stored on the Rectify server. Operators see it only after LTA releases it.':'Stored in the Supabase test bucket.'}</p>
-  `,footer:`<button class="btn" data-close>Cancel</button><button class="btn primary" id="duGo">Upload</button>`});
-  $("#duGo",m.el).onclick=async()=>{
-    const f=$("#duFile",m.el).files[0];if(!f){alert('Choose a file to upload.');return;}
-    const contract=$("#duContract",m.el).value, category=$("#duCat",m.el).value.trim();
-    const go=$("#duGo",m.el);go.disabled=true;go.textContent='Uploading…';
-    try{
-      if(api){
-        await callApi('POST','documents?'+new URLSearchParams({contract,section:category,title:f.name}),f);
-        m.close();toast('File added.');refreshFiles();return;
-      }
-      const path=`${contract}/${Date.now()}-${f.name}`;
-      const up=await sb.storage.from('documents').upload(path,f,{upsert:false});
-      if(up.error)throw up.error;
-      const ins=await sb.from('documents_meta').insert({contract,category,title:f.name,path,size_bytes:f.size,source:'upload'});
-      if(ins.error)throw ins.error;
-      m.close();loadStoredDocs();
-    }catch(e){go.disabled=false;go.textContent='Upload';alert('Upload failed: '+(e.message||e));}
+  const m=defModal({title:`Upload files to ${itemById[section].code} ${esc(itemById[section].name)}`,width:520,body:`
+    <div class="dfield"><label for="duFile">Files for contract ${esc(cert.contract)}</label><input type="file" id="duFile" multiple style="height:auto;padding:9px"></div>
+    <p class="muted" style="font-size:13px;margin:0">${api.keptInBrowser?'Kept in this browser only.':'Stored on the Rectify server.'} The Operator sees files after LTA releases them.</p>`,
+    footer:`<button class="btn" data-close>Cancel</button><button class="btn primary" id="duGo">Upload</button>`});
+  $("#duGo",m.el).onclick=()=>{
+    const files=[...$("#duFile",m.el).files];
+    if(!files.length){$("#duFile",m.el).focus();return;}
+    m.close();uploadFiles(files,section);
   };
 }
 
 async function start(){
-  try{await signIn(role());sb=null;}
-  catch(e){api=null;} // Static hosting: no server, so Drive import is unavailable.
+  // No server, as on GitHub Pages or inside Claude: the page answers for itself.
+  try{await signIn(role());}
+  catch{await startBrowserHost();await signIn(role());}
   renderMenu();
   await loadCertificates();
   workOutProgress();
-  $("#topConnect").onclick=()=>openConnector(itemById[currentView]?currentView:'');
   applyRoleVisibility();
   loadDefectModule();
   renderCurrent();

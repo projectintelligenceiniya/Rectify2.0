@@ -6,7 +6,7 @@ const fs = require('fs');
 const { pipeline } = require('stream/promises');
 const path = require('path');
 const { createDrive, parseLink, DriveError, FOLDER } = require('./lib/drive');
-const { saveCertificate, deleteCertificate } = require('./certificate');
+const { saveCertificate, moveItem, deleteCertificate } = require('./certificate');
 const { createScanner } = require('./lib/scan');
 const { createStore, TooLargeError } = require('./lib/store');
 
@@ -185,6 +185,19 @@ function createApp({ drive, store, scan = createScanner() }) {
     },
     'POST /api/certificates': req => storeCertificate(req, null),
     'POST /api/certificates/:id': (req, _res, id) => storeCertificate(req, id),
+    'POST /api/certificates/:id/move': async (req, _res, id) => {
+      const user = currentUser(req);
+      const certificate = db.certificates.find(c => c.id === id && mayOpen(user, c));
+      if (!certificate) throw new HttpError(404, 'NOT_FOUND', 'Not found.');
+      const { item: section, move, note } = await readJson(req);
+      const item = moveItem(certificate, requireSection(section), move, { role: user.role, user: user.name, note });
+      // Releasing an item lets the Operator see every file in it that passed screening.
+      if (item.step === 'review') {
+        for (const d of db.documents) if (d.contract === certificate.contract && d.section === section && d.scan.result === 'passed') d.released = true;
+      }
+      save();
+      return { item };
+    },
     'DELETE /api/certificates/:id': (req, _res, id) => {
       const user = currentUser(req);
       requirePermission(user, 'certificate.edit');
@@ -203,17 +216,18 @@ function createApp({ drive, store, scan = createScanner() }) {
     'POST /api/sources': async req => {
       const user = currentUser(req);
       requirePermission(user, 'source.connect');
-      const { link, contract } = await readJson(req);
+      const { link, contract, section = '' } = await readJson(req);
       requireContract(user, contract);
+      if (section) requireSection(section);
       const target = parseLink(link);
-      if (db.sources.some(s => s.driveId === target.id && s.contract === contract)) {
-        throw new HttpError(409, 'ALREADY_CONNECTED', 'This is already connected to the contract.');
+      if (db.sources.some(s => s.driveId === target.id && s.contract === contract && (s.section || '') === section)) {
+        throw new HttpError(409, 'ALREADY_CONNECTED', 'This is already connected here.');
       }
       const found = target.kind === 'folder'
         ? { name: (await drive.listFolder(target.id)).name, mimeType: FOLDER }
         : await drive.getFile(target.id, target.mimeType);
       const source = {
-        id: crypto.randomUUID(), contract, driveId: target.id, name: found.name, mimeType: found.mimeType,
+        id: crypto.randomUUID(), contract, section, driveId: target.id, name: found.name, mimeType: found.mimeType,
         connectedBy: user.name, connectedByRole: user.role, connectedAt: new Date().toISOString()
       };
       db.sources.push(source);
@@ -401,7 +415,7 @@ function sendJson(res, status, body) {
 
 // Only these files and folders are public.
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript' };
-const PUBLIC = /^\/(index\.html|sorter\.js|certificate\.js|sample\.js|vendor\/[\w.-]+|defects\/([\w-]+\.(html|js|css)|js\/[\w-]+\.js))$/;
+const PUBLIC = /^\/(index\.html|sorter\.js|certificate\.js|sample\.js|config\.js|browser-host\.js|vendor\/[\w.-]+|defects\/([\w-]+\.(html|js|css)|js\/[\w-]+\.js))$/;
 function serveStatic(pathname, res) {
   const file = pathname === '/' ? '/index.html' : pathname;
   const type = TYPES[path.extname(file)];

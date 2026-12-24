@@ -1,31 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const http = require('http');
-const os = require('os');
 const path = require('path');
 const { FORM, clean } = require('../certificate');
-const { createApp } = require('../server');
-const { createDrive } = require('../lib/drive');
-const { createStore } = require('../lib/store');
+const { setup } = require('./helpers');
 
-async function setup(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rectify-'));
-  const server = http.createServer(createApp({ drive: createDrive({}, () => { throw new Error('no Drive here'); }), store: createStore(dir, 2000) }));
-  await new Promise(done => server.listen(0, '127.0.0.1', done));
-  t.after(() => { server.closeAllConnections(); server.close(); fs.rmSync(dir, { recursive: true }); });
-  const base = `http://127.0.0.1:${server.address().port}/api/`;
-  const app = { dir };
-  for (const role of ['lta', 'contractor', 'operator', 'admin']) {
-    const signIn = await fetch(base + 'session', { method: 'POST', headers: { 'X-Rectify': '1' }, body: JSON.stringify({ role }) });
-    const cookie = signIn.headers.get('set-cookie').split(';')[0];
-    app[role] = async (method, url, body) => {
-      const res = await fetch(base + url, { method, headers: { cookie, 'X-Rectify': '1' }, body: typeof body === 'object' ? JSON.stringify(body) : body });
-      return { status: res.status, data: await res.json() };
-    };
-  }
-  return app;
-}
 const list = async call => (await call('GET', 'certificates')).data.certificates.map(c => c.contract);
 
 test('a new certificate is blank', () => {
@@ -75,4 +54,36 @@ test('a contract with files keeps its number and its certificate', async t => {
   const { data: { certificate: other } } = await app.lta('POST', 'certificates', { contract: 'J103' });
   assert.equal((await app.lta('DELETE', 'certificates/' + other.id)).status, 200);
   assert.deepEqual(await list(app.lta), ['J101']);
+});
+test('an item goes from LTA to the Contractor, back to LTA, to the Operator, and is accepted', async t => {
+  const app = await setup(t);
+  const { data: { certificate } } = await app.lta('POST', 'certificates', { contract: 'J101', items: { b4: { attached: 'yes', rows: [{ text: 'Gate' }] } } });
+  const move = (role, name, note, item = 'b4') => app[role]('POST', `certificates/${certificate.id}/move`, { item, move: name, note });
+  const file = (await app.contractor('POST', 'documents?section=b4&contract=J101&title=gate.txt', 'hello')).data.document;
+
+  assert.equal((await move('contractor', 'send')).status, 403);
+  assert.equal((await move('lta', 'send', '', 'b5')).status, 409); // Not ticked, no rows.
+  assert.equal((await move('lta', 'skip')).status, 409);           // It has files to submit.
+  assert.equal((await move('lta', 'send')).data.item.step, 'submit');
+  assert.equal((await move('lta', 'send')).status, 409);           // Already moved on.
+  assert.equal((await move('operator', 'submit')).status, 403);
+  assert.equal((await move('contractor', 'submit')).data.item.step, 'check');
+  assert.equal((await move('lta', 'returnToContractor')).status, 400); // Needs a reason.
+  assert.equal((await move('lta', 'returnToContractor', 'Page 3 is missing')).data.item.log.at(-1).note, 'Page 3 is missing');
+  await move('contractor', 'submit');
+  assert.equal((await app.operator('GET', 'documents')).data.documents.length, 0);
+  assert.equal((await move('lta', 'release')).data.item.step, 'review');
+  assert.deepEqual((await app.operator('GET', 'documents')).data.documents.map(d => d.id), [file.id]);
+
+  // Saving the form does not touch the workflow, whatever the page sends.
+  await app.lta('POST', 'certificates/' + certificate.id, { ...certificate, items: { ...certificate.items, b4: { ...certificate.items.b4, step: 'done', log: [] } } });
+  const saved = (await app.lta('GET', 'certificates')).data.certificates[0].items.b4;
+  assert.deepEqual([saved.step, saved.log.length], ['review', 5]);
+  const { data: { item } } = await move('operator', 'accept');
+  assert.deepEqual([item.step, item.log.at(-1).by], ['done', 'T. Lim']);
+});
+test('an item with nothing to submit goes straight to the Operator', async t => {
+  const app = await setup(t);
+  const { data: { certificate } } = await app.lta('POST', 'certificates', { contract: 'J101', items: { b2: { attached: 'yes', rows: [{ text: 'NIL' }] }, b9: { attached: 'yes', ends: '2027-06-30' } } });
+  for (const item of ['b2', 'b9']) assert.equal((await app.lta('POST', `certificates/${certificate.id}/move`, { item, move: 'skip' })).data.item.step, 'review');
 });

@@ -27,7 +27,7 @@ Move to a patched release from the SheetJS project before accepting third-party 
 |---|---|---|
 | Google Drive | Working | Service account; outbound access to Google (see README) |
 | SharePoint / OneDrive | Not built | Entra ID app registration, `Sites.Selected`, access granted to one project site |
-| FormSG | Scaffold in `backend/` | Storage-mode form, secret key, webhook URL |
+| FormSG | Upload buttons can open a form. Receiving answers: scaffold in `backend/` | Put each form's link in `config.js`; storage-mode form, secret key, webhook URL |
 | Cloud File Transfer | Not built | CFT onboarding; one workflow for each direction |
 | Emerge | Sample data only | See below |
 

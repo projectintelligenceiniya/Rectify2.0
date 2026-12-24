@@ -3,7 +3,7 @@ FROM gdssingapore/airbase:node-22
 WORKDIR /app
 COPY --chown=app:app package.json ./
 COPY --chown=app:app server.js ./
-COPY --chown=app:app index.html sorter.js certificate.js sample.js ./
+COPY --chown=app:app index.html sorter.js certificate.js sample.js config.js browser-host.js ./
 COPY --chown=app:app lib ./lib
 COPY --chown=app:app vendor ./vendor
 COPY --chown=app:app defects ./defects
